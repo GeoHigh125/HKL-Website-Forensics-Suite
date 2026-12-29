@@ -247,106 +247,105 @@ class HKLScanDashboard {
         thead.innerHTML = `
             <tr>
                 <th>Ernst</th>
+                <th>Score</th>
+                <th>Zekerheid (indicatief)</th>
                 <th>Bestand</th>
                 <th>Categorie</th>
                 <th>Reden</th>
                 <th>Indicatoren</th>
+                <th>Contextverlagingen</th>
             </tr>
         `;
 
         table.appendChild(thead);
 
-        const tbody =
-            document.createElement('tbody');
+        const tbody = document.createElement('tbody');
 
         findings.forEach((finding) => {
+            const row = document.createElement('tr');
+            const severity = ['critical', 'high', 'medium', 'low'].includes(finding.severity)
+                ? finding.severity
+                : 'unknown';
 
-            const row =
-                document.createElement('tr');
+            row.className = 'severity-' + severity;
 
-            row.className =
-                'severity-'
-                + finding.severity;
+            const severityNames = {
+                critical: 'Kritiek',
+                high: 'Hoog',
+                medium: 'Middel',
+                low: 'Laag',
+                unknown: 'Onbekend'
+            };
 
-            row.innerHTML = `
+            const severityCell = document.createElement('td');
+            const severityText = document.createElement('strong');
+            severityText.textContent = severityNames[severity];
+            severityCell.appendChild(severityText);
+            row.appendChild(severityCell);
 
-            <td>
-
-            <strong>
-
-            ${finding.severity.toUpperCase()}
-
-            </strong>
-
-            </td>
-
-            <td>
-
-            <code>
-
-            ${finding.path}
-
-            </code>
-
-            </td>
-
-            <td>
-
-            ${finding.category}
-
-            </td>
-
-            <td>
-
-            ${finding.reason}
-
-            </td>
-
-            <td>
-
-            ${Array.isArray(finding.indicators)
-
-                ? finding.indicators.join('<br>')
-
-                : ''
-
+            const scoreCell = this.createCell(this.formatScore(finding.score));
+            if (Number.isFinite(finding.score)) {
+                const basis = document.createElement('small');
+                basis.textContent = finding.score_basis === 'metadata'
+                    ? 'Bestandskenmerk'
+                    : finding.score_basis === 'php-patterns'
+                        ? 'PHP-analyse'
+                        : '';
+                if (basis.textContent !== '') {
+                    scoreCell.appendChild(document.createElement('br'));
+                    scoreCell.appendChild(basis);
+                }
             }
+            row.appendChild(scoreCell);
+            row.appendChild(this.createCell(this.formatConfidence(finding.confidence)));
+            row.appendChild(this.createCodeCell(finding.path ?? ''));
 
-            </td>
+            const categories = Array.isArray(finding.categories)
+                ? finding.categories
+                : [finding.category ?? ''];
+            const categoryCell = this.createCell(categories.join(', '));
 
-`;
+            if (Array.isArray(finding.evidence) && finding.evidence.length > 1) {
+                const details = document.createElement('details');
+                const summary = document.createElement('summary');
+                summary.textContent = finding.evidence.length + ' onderliggende bevindingen';
+                details.appendChild(summary);
+                finding.evidence.forEach((entry) => {
+                    const content = document.createElement('p');
+                    content.textContent = [
+                        entry.category ?? '',
+                        severityNames[entry.severity] ?? '',
+                        'Score: ' + this.formatScore(entry.score),
+                        entry.reason ?? '',
+                        Array.isArray(entry.indicators) ? entry.indicators.join('; ') : '',
+                        Array.isArray(entry.reductions) && entry.reductions.length
+                            ? 'Contextverlagingen: ' + entry.reductions.join('; ') : ''
+                    ].filter(Boolean).join(' — ');
+                    details.appendChild(content);
+                });
+                categoryCell.appendChild(details);
+            }
+            row.appendChild(categoryCell);
 
-            row.appendChild(
-                this.createCodeCell(
-                    finding.path ?? ''
-                )
-            );
+            const reasonCell = this.createCell(finding.reason ?? '');
+            if (finding.analysis_status === 'incomplete') {
+                const warning = document.createElement('strong');
+                warning.textContent = 'Analyse onvolledig – handmatige controle nodig.';
+                reasonCell.appendChild(document.createElement('br'));
+                reasonCell.appendChild(warning);
+            }
+            row.appendChild(reasonCell);
 
-            row.appendChild(
-                this.createCell(
-                    finding.category ?? ''
-                )
-            );
-
-            row.appendChild(
-                this.createCell(
-                    finding.reason ?? ''
-                )
-            );
-
-            const indicators =
-                Array.isArray(
-                    finding.indicators
-                )
-                    ? finding.indicators.join(', ')
-                    : '';
-
-            row.appendChild(
-                this.createCell(indicators)
-            );
+            row.appendChild(this.createCell(
+                Array.isArray(finding.indicators) ? finding.indicators.join('; ') : ''
+            ));
+            row.appendChild(this.createCell(
+                Array.isArray(finding.reductions) && finding.reductions.length
+                    ? finding.reductions.join('; ')
+                    : '—'
+            ));
 
             tbody.appendChild(row);
-
         });
 
         table.appendChild(tbody);
@@ -408,6 +407,20 @@ class HKLScanDashboard {
         element.textContent =
             String(value);
 
+    }
+
+    // Ontbrekende waarden zijn niet hetzelfde als een berekende nul.
+    formatScore(value) {
+        return typeof value === 'number' && Number.isFinite(value)
+            ? String(value)
+            : '—';
+    }
+
+    formatConfidence(value) {
+        // De zekerheid is een heuristische index, geen kans op malware.
+        return typeof value === 'number' && Number.isFinite(value)
+            ? `${value} %`
+            : '—';
     }
 
     createCell(value) {

@@ -5,10 +5,29 @@ declare(strict_types=1);
 namespace HKL\Forensics\Modules\MediaWiki;
 
 use RuntimeException;
+use HKL\Forensics\Core\Detection\FindingConsolidator;
+use HKL\Forensics\Core\Detection\PhpPatternAnalyzer;
+use HKL\Forensics\Core\Detection\PhpFileAnalyzer;
+use HKL\Forensics\Core\Detection\SafeContext;
+
 
 final class MediaWikiRiskScanner
 {
-    /**
+    private readonly PhpFileAnalyzer $fileAnalyzer;
+
+    public function __construct(
+        private readonly PhpPatternAnalyzer $phpAnalyzer =
+            new PhpPatternAnalyzer(),
+
+        private readonly SafeContext $safeContext =
+            new SafeContext(),
+
+        ?PhpFileAnalyzer $fileAnalyzer = null,
+    ) {
+        $this->fileAnalyzer = $fileAnalyzer ?? new PhpFileAnalyzer($phpAnalyzer);
+    }
+
+/**
      * @return array{
      *     scanned_files: int,
      *     findings: list<array{
@@ -144,58 +163,56 @@ final class MediaWikiRiskScanner
             (string) ($record['file']['extension'] ?? '')
         );
 
-        $filename = strtolower(
-            basename($relativePath)
+        $normalizedPath = strtolower(str_replace('\\', '/', $relativePath));
+        $filename = basename($normalizedPath);
+        // Eén centrale locatieclassificatie. Een bekende programma-
+        // namespace als includes/Upload is geen feitelijke uploadopslag.
+        $locationType = $this->safeContext->classifyLocation(
+            $relativePath,
+            $directoryCategory
         );
+        $isUploadLocation = $locationType === 'upload';
+        $isRiskLocation = $isUploadLocation || $locationType === 'runtime';
 
         $findings = [];
 
-        if (
-            $directoryCategory === 'images'
-            && $this->isExecutableExtension($extension)
-        ) {
-            $findings[] = $this->finding(
-                $relativePath,
-                'critical',
-                'executable-in-images',
-                'Uitvoerbaar bestand aangetroffen in de MediaWiki images-map.',
-                [
-                    'directory=images',
-                    'extension=' . $extension,
-                    'type=' . $fileType,
-                ]
-            );
-        }
-
-        if (
-            in_array(
-                $directoryCategory,
-                ['cache', 'unknown'],
-                true
-            )
-            && $this->isExecutableExtension($extension)
-        ) {
-            $findings[] = $this->finding(
-                $relativePath,
-                'high',
-                'executable-in-risk-location',
-                'Uitvoerbaar bestand aangetroffen in een risicolocatie.',
-                [
-                    'directory=' . $directoryCategory,
-                    'extension=' . $extension,
-                ]
-            );
+        if ($this->isExecutableExtension($extension)) {
+            if ($isUploadLocation) {
+                $findings[] = $this->finding(
+                    $relativePath,
+                    'high',
+                    'executable-in-images',
+                    'Bestand met uitvoerbare extensie in een afbeeldingen- of uploadmap.',
+                    ['directory=' . $directoryCategory, 'extension=' . $extension, 'type=' . $fileType]
+                );
+            } elseif ($isRiskLocation) {
+                $findings[] = $this->finding(
+                    $relativePath,
+                    'medium',
+                    'executable-in-risk-location',
+                    'Bestand met uitvoerbare extensie in een mogelijke risicolocatie.',
+                    ['directory=' . $directoryCategory, 'extension=' . $extension]
+                );
+            }
         }
 
         if ($this->hasSuspiciousFilename($filename)) {
+            $specific = in_array($filename, [
+                'wso.php', 'c99.php', 'r57.php', 'alfa.php',
+                'filesman.php', 'backdoor.php', 'webshell.php',
+                'wp-vcd.php', 'wp-tmp.php',
+            ], true);
+
+            $severity = $specific ? 'high' : ($isRiskLocation ? 'medium' : 'low');
+
             $findings[] = $this->finding(
                 $relativePath,
-                'high',
+                $severity,
                 'suspicious-filename',
-                'Bestandsnaam komt overeen met een veelgebruikte webshell- of backdoornaam.',
-                [
-                    'filename=' . $filename,
-                ]
+                $specific
+                    ? 'Bestandsnaam komt overeen met een bekende malware- of webshellnaam.'
+                    : 'Bestandsnaam verdient controle, maar kan ook legitiem zijn.',
+                ['filename=' . $filename, 'risk_location=' . ($isRiskLocation ? 'yes' : 'no')]
             );
         }
 
@@ -211,13 +228,7 @@ final class MediaWikiRiskScanner
             );
         }
 
-        if (
-            $fileType === 'php'
-            && $absolutePath !== ''
-            && is_file($absolutePath)
-            && is_readable($absolutePath)
-            && !$this->isExcludedContext($relativePath)
-        ) {
+        if ($fileType === 'php') {
             $contentFinding = $this->scanPhpContent(
                 $absolutePath,
                 $relativePath
@@ -228,7 +239,7 @@ final class MediaWikiRiskScanner
             }
         }
 
-        return $findings;
+        return FindingConsolidator::consolidate($findings);
     }
 
     /**
@@ -241,123 +252,84 @@ final class MediaWikiRiskScanner
      * }|null
      */
     private function scanPhpContent(
-        string $absolutePath,
-        string $relativePath
-    ): ?array {
-        $contents = file_get_contents($absolutePath);
+    string $absolutePath,
+    string $relativePath
+): ?array {
+    $result = $this->fileAnalyzer->analyse(
+        $absolutePath,
+        $relativePath
+    );
 
-        if ($contents === false) {
-            return null;
-        }
-
-        $indicators = [];
-        $score = 0;
-
-        $patterns = [
-            [
-                '/\beval\s*\(/i',
-                35,
-                'eval()',
-            ],
-            [
-                '/\bbase64_decode\s*\(/i',
-                18,
-                'base64_decode()',
-            ],
-            [
-                '/\bgzinflate\s*\(/i',
-                25,
-                'gzinflate()',
-            ],
-            [
-                '/\b(shell_exec|system|passthru|proc_open|popen)\s*\(/i',
-                35,
-                'server command execution',
-            ],
-            [
-                '/\bassert\s*\(/i',
-                25,
-                'assert()',
-            ],
-            [
-                '/\$_(GET|POST|REQUEST|COOKIE).{0,160}(eval|assert|system|exec|shell_exec|passthru|base64_decode)/is',
-                70,
-                'request data gekoppeld aan uitvoering of decoding',
-            ],
-            [
-                '/HTTP_USER_AGENT.{0,300}(google|bot|spider|crawler)|'
-                . '(google|bot|spider|crawler).{0,300}HTTP_USER_AGENT/is',
-                55,
-                'user-agent cloaking',
-            ],
-            [
-                '/pemudaterang\.site|slogc2/i',
-                100,
-                'bekende IOC pemudaterang.site/slogc2',
-            ],
-            [
-                '/FilesMan|WSO\b|C99\b|R57\b|Alfa\s*Shell|'
-                . 'AnonymousFox|IndoXploit|b374k/i',
-                100,
-                'bekende webshellnaam',
-            ],
-            [
-                '/https?:\/\/[a-z0-9.-]+\.[a-z]{2,}/i',
-                8,
-                'externe URL',
-            ],
+    if (($result['status'] ?? null) !== 'complete') {
+        $textual = $result['textual_indicators'] ?? [];
+        $indicators = [
+            'analysis_status=incomplete',
+            'reason_code=' . ($result['reason_code'] ?? 'unknown'),
+            'source_bytes=' . ($result['source_bytes'] ?? 'unknown'),
+            'textual_bytes_scanned=' . ($result['textual_bytes_scanned'] ?? 0),
         ];
 
-        foreach ($patterns as [$pattern, $weight, $label]) {
-            if (preg_match($pattern, $contents) === 1) {
-                $score += $weight;
-                $indicators[] = $label;
-            }
+        foreach ($textual as $indicator) {
+            $indicators[] = $indicator;
         }
 
-        if ($score < 35) {
-            return null;
-        }
-
-        $severity = match (true) {
-            $score >= 100 => 'critical',
-            $score >= 70 => 'high',
-            $score >= 45 => 'medium',
-            default => 'low',
-        };
-
-        return $this->finding(
-            $relativePath,
-            $severity,
-            'php-patterns',
-            'PHP-bestand bevat één of meer verdachte codepatronen.',
-            array_values(array_unique($indicators))
-        );
-    }
-
-    private function isExcludedContext(string $relativePath): bool
-    {
-        $normalized = strtolower(
-            str_replace('\\', '/', $relativePath)
-        );
-
-        $excludedSegments = [
-            '/tests/',
-            '/test/',
-            '/phpunit/',
-            '/phan/',
-            '/vendor/',
-            '/maintenance/',
+        return [
+            'path' => $relativePath,
+            'severity' => $textual === [] ? 'medium' : 'critical',
+            'category' => 'analysis-incomplete',
+            'reason' => $result['reason'] ?? 'Volledige PHP-bronanalyse niet afgerond.',
+            'indicators' => $indicators,
+            // Geen score/zekerheid: de geadviseerde controleprioriteit is
+            // geen inhoudelijk berekende malwarescore.
+            'analysis_status' => 'incomplete',
+            'analysis_mode' => $result['mode'] ?? 'textual-fallback',
+            'reason_code' => $result['reason_code'] ?? 'unknown',
+            'source_bytes' => $result['source_bytes'] ?? null,
+            'textual_bytes_scanned' => $result['textual_bytes_scanned'] ?? 0,
         ];
-
-        foreach ($excludedSegments as $segment) {
-            if (str_contains($normalized, $segment)) {
-                return true;
-            }
-        }
-
-        return false;
     }
+
+    $analysis = $result['analysis'];
+
+    if (($analysis['reportable'] ?? false) !== true) {
+        return null;
+    }
+
+    return [
+        'path' => $relativePath,
+        'severity' => (string) (
+            $analysis['severity'] ?? 'low'
+        ),
+        'category' => 'php-patterns',
+        'reason' => 'PHP-bestand bevat een contextueel relevante combinatie van risicopatronen.',
+        'indicators' => array_values(
+            array_map(
+                static fn (mixed $indicator): string =>
+                    (string) $indicator,
+                $analysis['indicators'] ?? []
+            )
+        ),
+        'score' => (int) (
+            $analysis['score'] ?? 0
+        ),
+        'confidence' => (int) (
+            $analysis['confidence'] ?? 0
+        ),
+        'reductions' => array_values(
+            array_map(
+                static fn (mixed $reduction): string =>
+                    (string) $reduction,
+                $analysis['reductions'] ?? []
+            )
+        ),
+        'adjustments' => $analysis['adjustments'] ?? [],
+        'score_basis' => 'php-patterns',
+        'analysis_status' => 'complete',
+        'analysis_mode' => $result['mode'],
+        'source_bytes' => $result['source_bytes'],
+    ];
+}
+
 
     private function isExecutableExtension(string $extension): bool
     {
@@ -435,13 +407,13 @@ final class MediaWikiRiskScanner
         string $reason,
         array $indicators
     ): array {
-        return [
+        return FindingConsolidator::scoreMetadata([
             'path' => $path,
             'severity' => $severity,
             'category' => $category,
             'reason' => $reason,
             'indicators' => $indicators,
-        ];
+        ]);
     }
 
     /**

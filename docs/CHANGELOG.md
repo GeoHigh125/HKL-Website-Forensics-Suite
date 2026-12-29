@@ -137,3 +137,26 @@ De volledige technische keten werkt:
 
 De praktijktest toont daarnaast dat de detectieregels nog contextgevoeliger moeten worden. Officiële MediaWiki-core-, extension-, maintenance- en vendorbestanden veroorzaken momenteel nog false positives.
 
+## Commit 0003c.1 — Precision Detection Engine (29 december 2026)
+
+### Nieuw en verbeterd
+
+- Gekalibreerde PHP-risicodetectie met `DetectionScore`, `SafeContext` en `PhpPatternAnalyzer`.
+- Tokenherkenning van commentaar, letterlijke strings, interpolatie en daadwerkelijke PHP-code.
+- Geheugenbegrenzing en aparte lokale analyseworker voor grotere PHP-bronnen; expliciete melding bij een onvolledige analyse.
+- Gedeelde MediaWiki-locatieclassificatie: bekende programmamappen krijgen niet alleen wegens hun naam een opslagrisico.
+- Eén samengevoegde bevinding per normaal inventarisrecord, met de oorspronkelijke controles als evidence. Scores worden niet bij elkaar opgeteld.
+- Consistente scores voor bestandskenmerken, zichtbare onvolledigheid en correcte telling van opgeslagen analysefouten.
+- Onderscheid tussen globale functies, objectmethoden, statische methoden, declaraties, constructors en attribuutnamen. De bestaande inhoudelijke scoretoekenningen en tekstuele IOC-patronen blijven behouden.
+- 176 regressietests, inclusief geheugenbegrenzing en batch-/workerscenario's.
+
+### Praktijktest
+
+Op de lokale MediaWiki-kopie zijn beide scanfasen voltooid voor 46.044 inventarisrecords. De referentiemeting binnen deze ontwikkelfase (182 bevindingen) is teruggebracht tot 26 meldingen: 1 kritiek, 1 hoog, 3 middel en 21 laag. De inventarisatie duurde bij de laatste meting 2 minuten; een afzonderlijke tijd voor de risicoanalyse is niet gemeten.
+
+De laatste JSONL-uitvoer en samenvatting bevestigen 26 unieke paden, nul mislukte records en geen gerapporteerde onvolledige analyses. De beheerder rapporteerde 176/176 geslaagde regressietests. Zie [testverslag Commit 0003c.1](TESTVERSLAG_COMMIT_0003c.1.md) en [technische documentatie](PRECISION_DETECTION.md).
+
+### Afbakening
+
+Het aantal meldingen is met 85,7% afgenomen ten opzichte van de referentiemeting van deze fase. Dit is geen gemeten detectiegraad of bewijs van een schone website. Alle resterende rapportregels zijn voorlopig getrieerd; de bronintegriteit blijft open. De nieuwe codefase is lokaal functioneel gevalideerd; de Git-publicatie wordt door de beheerder uitgevoerd.
+

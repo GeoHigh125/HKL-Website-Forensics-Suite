@@ -184,18 +184,18 @@ final class BatchMediaWikiRiskScanner
                         $progress['failed_records'] ?? 0
                     ) + 1;
 
-                $this->appendFinding(
-                    $scanDirectory,
-                    [
-                        'path' => $relativePath,
-                        'severity' => 'low',
-                        'category' => 'analysis-error',
-                        'reason' => 'Bestand kon niet worden geanalyseerd.',
-                        'indicators' => [
-                            $exception->getMessage(),
-                        ],
-                    ]
-                );
+                // Een analysefout is één onvolledige bevinding.
+                // Tel de opgeslagen rij ook mee in voortgang en summary.
+                $finding = [
+                    'path' => $relativePath,
+                    'severity' => 'medium',
+                    'category' => 'analysis-error',
+                    'reason' => 'Bestand kon niet worden geanalyseerd.',
+                    'indicators' => [$exception->getMessage()],
+                    'analysis_status' => 'incomplete',
+                ];
+                $this->appendFinding($scanDirectory, $finding);
+                $this->updateFindingStatistics($progress, $finding);
             }
 
             $progress['processed_records'] =
