@@ -12,6 +12,7 @@ use HKL\Forensics\Modules\TNG\TNGRiskScanner;
 use HKL\Forensics\Modules\TNG\TNGSpecificRiskDetector;
 
 require dirname(__DIR__) . '/vendor/autoload.php';
+require __DIR__ . '/fixtures/BinaryContainerFixtures.php';
 
 final class CalibrationSkip extends RuntimeException {}
 
@@ -117,13 +118,13 @@ $cases['Afbeeldingsheader op zichzelf is geen risicobewijs'] = static function (
     check($r['image_signature'] === 'png' && $r['findings'] === [] && $r['php_status'] === 'not-candidate', 'Onschuldige header onterecht gemeld.');
 };
 $cases['Zwakke echo-marker in binaire data blijft een laag controlepunt'] = static function (string $root) use ($png, $weak): void {
-    $r = inspect($root, 'photos/random.png', $png . $weak);
+    $r = inspect($root, 'photos/random.png', BinaryContainerFixtures::png($weak));
     check($r['php_status'] === 'complete' && $r['binary_marker_quality'] === 'ambiguous'
         && $r['marker_context'] === 'ambiguous-image-bytes', 'Onbevestigde marker niet apart gerapporteerd.');
     check(finding($r)['severity'] === 'low', 'Onbevestigde binaire bytes ten onrechte hoog.');
 };
 $cases['Zwakke korte tag in JPEG behoudt controlepunt'] = static function (string $root) use ($jpeg, $short): void {
-    $r = inspect($root, 'media/random.jpg', $jpeg . $short);
+    $r = inspect($root, 'media/random.jpg', BinaryContainerFixtures::jpeg("<?\$\x00\x90"));
     check($r['binary_marker_quality'] === 'ambiguous' && finding($r)['severity'] === 'low', 'Korte byte-marker verkeerd gekalibreerd.');
 };
 $cases['Extensie alleen activeert geen binaire scoreverlaging'] = static function (string $root) use ($weak): void {
@@ -214,7 +215,7 @@ $cases['Worker behoudt lagere cooccurrence-score en binaire context'] = static f
     }
     $r = inspect($root, 'admin.php', $upload . ' /* ' . str_repeat('x', PhpAnalysisLimits::MAX_DIRECT_BYTES + 32) . ' */');
     check($r['php_mode'] === 'worker' && $r['php_score'] === 60, 'Uploadbeleid niet in worker toegepast.');
-    $r = inspect($root, 'photos/large.png', $png . $short . str_repeat("\x00", PhpAnalysisLimits::MAX_DIRECT_BYTES + 32));
+    $r = inspect($root, 'photos/large.png', BinaryContainerFixtures::png($short . str_repeat("\x00", PhpAnalysisLimits::MAX_DIRECT_BYTES + 32)));
     check($r['php_mode'] === 'worker' && $r['binary_marker_quality'] === 'ambiguous'
         && finding($r)['severity'] === 'low', 'Binaire context niet in worker toegepast.');
 };

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace HKL\Forensics\Http\Controllers;
 
+use HKL\Forensics\Core\Distribution\TNGDistributionPolicy;
 use HKL\Forensics\Modules\TNG\BatchTNGRiskScanner;
 use HKL\Forensics\Modules\TNG\TNGScanInventory;
 use HKL\Forensics\Modules\TNG\TNGScanStorage;
@@ -54,7 +55,7 @@ final class TNGDashboardController
     {
         $allowed = match ($action) {
             'start' => ['scan_id', 'scan_path', 'use_hkl_profile', 'include_hkl_iocs'],
-            'open' => ['scan_id'],
+            'open', 'review-reference' => ['scan_id'],
             'batch' => ['scan_id', 'batch_size'],
             'findings' => ['scan_id', 'severity', 'limit', 'offset'],
             default => throw new InvalidArgumentException('Onbekende TNG-actie.'),
@@ -76,6 +77,7 @@ final class TNGDashboardController
                 || !is_bool($hkl) || !is_bool($iocs)) {
                 throw new InvalidArgumentException('Ongeldig scanpad of profiel.');
             }
+            TNGDistributionPolicy::requireOptions($hkl, $iocs);
             $path = trim($path);
             // Accept an absolute local path only; no URL, stream wrapper or UNC share.
             $absolute = DIRECTORY_SEPARATOR === '\\'
@@ -99,6 +101,11 @@ final class TNGDashboardController
             $inventory = TNGScanStorage::readJson($directory, TNGScanInventory::PROGRESS);
             return ['success' => true, 'scan_id' => $id, 'inventory' => $inventory,
                 'progress' => self::publicProgress($progress)];
+        }
+
+        if ($action === 'review-reference') {
+            return ['success' => true, 'scan_id' => $id,
+                'reference' => $scanner->reviewReference($id, $this->storagePath)];
         }
 
         if ($action === 'batch') {

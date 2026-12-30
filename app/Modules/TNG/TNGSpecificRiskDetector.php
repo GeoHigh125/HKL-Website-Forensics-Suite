@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace HKL\Forensics\Modules\TNG;
 
+use HKL\Forensics\Core\Distribution\TNGDistributionPolicy;
+use HKL\Forensics\Internal\HklInternalProfile;
 use HKL\Forensics\Core\Detection\FindingConsolidator;
 use HKL\Forensics\Core\Detection\PhpAnalysisContext;
 use HKL\Forensics\Core\PathGuard;
@@ -45,6 +47,7 @@ final class TNGSpecificRiskDetector
         private readonly TNGDirectoryClassifier $classifier = new TNGDirectoryClassifier(),
         private readonly bool $includeHklIncidentIndicators = false,
     ) {
+        TNGDistributionPolicy::requireOptions(false, $includeHklIncidentIndicators);
     }
 
     /** The layout and the incident-name profile are independently selectable. */
@@ -179,13 +182,10 @@ final class TNGSpecificRiskDetector
         }
 
         if ($this->includeHklIncidentIndicators) {
-            $incident = $this->incidentIndicator($name, $lowerDirectories);
+            $incident = HklInternalProfile::incidentFinding($name, $lowerDirectories, $location);
             if ($incident !== null) {
-                $severity = $incident === 'hkl-stage-name' && $location !== 'upload'
-                    ? 'medium' : 'high';
-                $findings[] = $this->finding($relative, $severity, 'tng-hkl-incident-name',
-                    'Naam of mapsegment komt overeen met een optioneel HKL-incidentkenmerk; geen bevestiging van besmetting.',
-                    ['incident_indicator=' . $incident, 'indicator_profile=HKL']);
+                $findings[] = $this->finding($relative, $incident['severity'], $incident['category'],
+                    $incident['reason'], $incident['indicators']);
             }
         }
 
@@ -309,33 +309,6 @@ final class TNGSpecificRiskDetector
             }
         }
         return false;
-    }
-
-    /** @param list<string> $directories */
-    private function incidentIndicator(string $filename, array $directories): ?string
-    {
-        // This profile is intentionally not used by default.
-        if ($filename === 'stage.php') {
-            return 'hkl-stage-name';
-        }
-        if ($filename === 'p6-hold.php') {
-            return 'hkl-p6-hold-name';
-        }
-        if (preg_match('/\Aeins6_[a-z0-9_.-]+\.php\z/i', $filename) === 1) {
-            return 'hkl-eins6-name';
-        }
-        if (in_array($filename, ['basedir.alfa', 'getdir.alfa', 'getheader.alfa', 'alfa.php'], true)) {
-            return 'hkl-alfa-filename';
-        }
-        foreach ($directories as $directory) {
-            if (in_array($directory, ['alfa_data', 'alfacgiapi'], true)) {
-                return 'hkl-alfa-directory';
-            }
-            if (preg_match('/\Ap5run_[a-z0-9_.-]+\z/i', $directory) === 1) {
-                return 'hkl-p5run-directory';
-            }
-        }
-        return null;
     }
 
     /**

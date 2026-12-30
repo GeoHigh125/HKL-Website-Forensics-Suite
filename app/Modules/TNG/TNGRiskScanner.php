@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace HKL\Forensics\Modules\TNG;
 
+use HKL\Forensics\Core\Distribution\TNGDistributionPolicy;
 use HKL\Forensics\Core\Detection\FindingConsolidator;
 use HKL\Forensics\Core\Detection\PhpFileAnalyzer;
 use HKL\Forensics\Core\Detection\PhpAnalysisContext;
@@ -31,6 +32,7 @@ final class TNGRiskScanner
         ?PhpFileAnalyzer $fileAnalyzer = null,
         ?TNGContentProbe $probe = null
     ) {
+        TNGDistributionPolicy::requireLocalSource($rootPath);
         $this->root = PathGuard::requireReadableDirectory($rootPath);
         $this->metadata = $metadata ?? new TNGSpecificRiskDetector();
         $this->fileAnalyzer = $fileAnalyzer ?? new PhpFileAnalyzer();
@@ -70,6 +72,10 @@ final class TNGRiskScanner
             'probe_bytes' => 0,
             'probe_marker_quality' => null,
             'image_signature' => null,
+            'binary_format' => null,
+            'binary_structure' => null,
+            'binary_marker_offset' => null,
+            'binary_marker_region' => null,
             'binary_marker_quality' => null,
             'marker_context' => null,
             'htaccess_status' => $isHtaccess ? 'incomplete' : 'not-applicable',
@@ -114,12 +120,13 @@ final class TNGRiskScanner
             } catch (Throwable $exception) {
                 $probe = ['status' => 'incomplete', 'bytes' => 0, 'reason_code' => 'probe-error',
                     'php_marker' => false, 'shebang' => false,
-                    'marker_quality' => 'unknown', 'image_signature' => null];
+                    'marker_quality' => 'unknown', 'image_signature' => null, 'binary_format' => null];
             }
             $coverage['probe_status'] = $probe['status'];
             $coverage['probe_bytes'] = $probe['bytes'];
             $coverage['probe_marker_quality'] = $probe['marker_quality'];
             $coverage['image_signature'] = $probe['image_signature'];
+            $coverage['binary_format'] = $probe['binary_format'] ?? null;
             if ($probe['status'] === 'incomplete') {
                 $raw[] = $this->incompleteFinding($relative, 'tng-content-probe-incomplete',
                     'Begrensde controle op mogelijke scriptmarkers is niet afgerond.',
@@ -131,7 +138,7 @@ final class TNGRiskScanner
                 // Always analyse the whole candidate with the existing
                 // limits. A header or sampled byte sequence never suffices
                 // to downgrade a potentially executable fragment.
-                if ($probe['image_signature'] !== null) {
+                if (($probe['binary_format'] ?? null) !== null) {
                     $phpContext = new PhpAnalysisContext(
                         $phpContext->riskLocation, $phpContext->pathReduction,
                         $phpContext->includeHistoricalHklIocs, $phpContext->calibrateUpload, true
@@ -172,6 +179,15 @@ final class TNGRiskScanner
                 $coverage['php_mode'] = $result['mode'] ?? 'unknown';
                 $coverage['php_score'] = $analysis['score'] ?? null;
                 $coverage['binary_marker_quality'] = $analysis['binary_marker_quality'] ?? null;
+                $coverage['binary_structure'] = $analysis['binary_structure'] ?? null;
+                $coverage['binary_marker_offset'] = $analysis['binary_marker_offset'] ?? null;
+                $coverage['binary_marker_region'] = $analysis['binary_marker_region'] ?? null;
+                // Probe and full analysis must agree about the format before
+                // structural context may lower a marker priority.
+                if (($analysis['binary_format'] ?? null) !== $coverage['binary_format']
+                    && $coverage['php_candidate_reason'] === 'marker') {
+                    $coverage['binary_structure'] = 'unconfirmed';
+                }
                 if (($analysis['reportable'] ?? false) === true) {
                     $raw[] = $this->phpFinding($relative, $result);
                 }
@@ -193,18 +209,20 @@ final class TNGRiskScanner
     private function markerFinding(array &$coverage, string $path, PhpAnalysisContext $context): array
     {
         $extension = strtolower(pathinfo($path, PATHINFO_EXTENSION));
-        $priority = ($context->riskLocation || $coverage['image_signature'] !== null) ? 'high'
+        $priority = ($context->riskLocation || $coverage['binary_format'] !== null) ? 'high'
             : (in_array($extension, ['txt', 'md', 'html', 'htm', 'xml'], true) ? 'low' : 'medium');
         $reason = 'Mogelijke PHP-openingstag onder afwijkende extensie; inhoud en functie controleren.';
         $markerContext = 'unexpected';
         $complete = $coverage['php_status'] === 'complete';
-        if ($complete && $coverage['image_signature'] !== null
-            && $coverage['probe_marker_quality'] === 'ambiguous'
-            && $coverage['binary_marker_quality'] === 'ambiguous') {
+        if ($complete && $coverage['binary_format'] !== null
+            && $coverage['binary_structure'] === 'bounded-structure'
+            && $coverage['binary_marker_quality'] === 'ambiguous'
+            && $coverage['php_score'] !== null && $coverage['php_score'] < 50) {
             $priority = 'low';
-            $markerContext = 'ambiguous-image-bytes';
-            $reason = 'Onbevestigde korte PHP- of echo-marker in binaire beeldgegevens; geen bewijs van uitvoerbare code, wel controlepunt.';
-        } elseif ($complete && $coverage['image_signature'] === null
+            $markerContext = $coverage['binary_format'] === 'pdf'
+                ? 'ambiguous-pdf-stream' : 'ambiguous-image-bytes';
+            $reason = 'Onbevestigde korte PHP- of echo-marker binnen begrensde gecomprimeerde gegevens; geen bewijs van uitvoerbare code, wel controlepunt.';
+        } elseif ($complete && $coverage['binary_format'] === null
             && $coverage['php_score'] !== null && $coverage['php_score'] < 25
             && $this->metadata->isExpectedPhpFragment($path)) {
             $priority = 'low';
@@ -217,6 +235,11 @@ final class TNGRiskScanner
             'marker_quality=' . ($coverage['binary_marker_quality'] ?? $coverage['probe_marker_quality'] ?? 'unknown')];
         if ($coverage['image_signature'] !== null) {
             $indicators[] = 'image_signature=' . $coverage['image_signature'];
+        }
+        foreach (['binary_format', 'binary_structure', 'binary_marker_region', 'binary_marker_offset'] as $field) {
+            if ($coverage[$field] !== null) {
+                $indicators[] = $field . '=' . $coverage[$field];
+            }
         }
         return FindingConsolidator::scoreMetadata([
             'path' => $coverage['path'],
@@ -336,6 +359,9 @@ final class TNGRiskScanner
             $findings[0]['probe_marker_quality'] = $coverage['probe_marker_quality'];
             $findings[0]['binary_marker_quality'] = $coverage['binary_marker_quality'];
             $findings[0]['image_signature'] = $coverage['image_signature'];
+            foreach (['binary_format', 'binary_structure', 'binary_marker_offset', 'binary_marker_region'] as $field) {
+                $findings[0][$field] = $coverage[$field];
+            }
             $findings[0]['htaccess_status'] = $coverage['htaccess_status'];
             if ($coverage['php_status'] === 'complete') {
                 $findings[0]['analysis_status'] = 'complete';

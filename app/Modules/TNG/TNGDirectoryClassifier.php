@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace HKL\Forensics\Modules\TNG;
 
+use HKL\Forensics\Core\Distribution\TNGDistributionPolicy;
+use HKL\Forensics\Internal\HklInternalProfile;
 use FilesystemIterator;
 use HKL\Forensics\Core\PathGuard;
 use InvalidArgumentException;
@@ -51,15 +53,6 @@ final class TNGDirectoryClassifier
         'tests' => ['tests', 'source', 'generic-layout', 'Mogelijke testcode; nooit uitgesloten van detectie.'],
     ];
 
-    /** Site-specific profile based on the directory names supplied by HKL. */
-    private const HKL_DIRECTORIES = [
-        'bidprentjes' => ['category' => 'images', 'location' => 'upload', 'reason' => 'HKL-collectiemap; aard van alle bestanden nog te controleren.'],
-        'bot-trap' => ['category' => 'security', 'location' => 'mixed', 'reason' => 'Naam wijst op lokale botwering; werking en herkomst nog te controleren.'],
-        'timeline_2.3.1' => ['category' => 'extension', 'location' => 'mixed', 'reason' => 'Naam wijst op een tijdlijnuitbreiding; herkomst nog te controleren.'],
-        'hkl_gedcom' => ['category' => 'gedcom', 'location' => 'sensitive', 'reason' => 'Naam wijst op lokale GEDCOM-opslag; kan persoonsgegevens bevatten.'],
-        'hkl_gena_backup' => ['category' => 'backup', 'location' => 'sensitive', 'reason' => 'Naam wijst op lokale genealogieback-ups; niet automatisch veilig of afgeschermd.'],
-    ];
-
     private const CATEGORIES = [
         'core', 'languages', 'template', 'extension', 'resources', 'images',
         'history', 'export', 'gedcom', 'private', 'cgi', 'backup', 'cache',
@@ -81,6 +74,9 @@ final class TNGDirectoryClassifier
      */
     public function __construct(array $customDirectories = [])
     {
+        if ($customDirectories !== []) {
+            TNGDistributionPolicy::requireInternal();
+        }
         foreach ($customDirectories as $name => $definition) {
             if (!is_string($name) || !is_array($definition)
                 || $name === '' || $name === '.' || $name === '..'
@@ -107,7 +103,8 @@ final class TNGDirectoryClassifier
     /** Explicit opt-in; installations elsewhere do not inherit HKL names. */
     public static function forHKL(): self
     {
-        return new self(self::HKL_DIRECTORIES);
+        TNGDistributionPolicy::requireInternal();
+        return new self(HklInternalProfile::directories());
     }
 
     /**

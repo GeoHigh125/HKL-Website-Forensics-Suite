@@ -5,7 +5,12 @@ De suite onderzoekt lokale, geautoriseerde kopieën van websites op
 technische risico-indicatoren. Zij verandert geen bestanden van de scanbron
 en verwijdert of isoleert niets automatisch.
 
-Ontwikkelmijlpaal: **Commit 0003d – TNG Scanner Foundation**.
+Ontwikkelmijlpaal: **Commit 0003e – TNG Scanner Distribution**.
+Gecombineerde Windows-eindvalidatie geslaagd: 89/89 syntaxcontroles,
+720/729 regressies, 9 verklaarde OS-afhankelijke skips, 0 mislukt.
+De schone kandidaat en Windows-preflight zijn bevestigd. De lokale
+Git-cycle staat nog open. De zelfstandige kandidaat is
+**0.1.0-dev.4e.1**, uitsluitend voor intern testen.
 
 ## Ondersteunde platforms
 
@@ -22,7 +27,9 @@ historische HKL-incidentindicatoren zijn afzonderlijk instelbaar bij TNG.
 
 Vereisten: PHP 8.1 of hoger en Composer; getest door de beheerder op de
 lokale Windows-omgeving met PHP 8.4. Node.js (20 of hoger aanbevolen)
-is alleen nodig voor de JavaScript-regressies en de gezamenlijke eindvalidatie.
+is nodig voor de JavaScript-regressies, gezamenlijke eindvalidatie,
+clean builder en optionele binaire vervolgcontrole. Voor de normale
+basisscan van een gebouwde kandidaat is Node.js niet nodig.
 
 Open in PowerShell of de VS Code-terminal de hoofdmap van het project:
 
@@ -82,9 +89,51 @@ bewijst geen gelijke bestandsinhoud.
 node bin/validate-release.js
 ```
 
-Deze centrale controle voert de PHP- en JavaScript-syntaxcontroles en de
-bestaande regressies uit met testfixtures, zonder echte website te scannen.
-Een overgeslagen test wordt afzonderlijk geteld. Na een fout niet committen.
+Op Windows met Laravel Herd is `php` soms een `php.bat`-wrapper.
+Stel dan in dezelfde PowerShell-terminal het daadwerkelijke uitvoerbare
+PHP-bestand in, vóór het starten van de runner:
+
+```powershell
+$env:HKL_PHP_BINARY = (php -r 'echo PHP_BINARY;').Trim()
+node bin/validate-release.js
+```
+
+Deze instelling geldt alleen voor de huidige terminal en wordt niet
+in Git opgeslagen. Bij een gewone PHP-installatie op PATH is zij niet nodig.
+
+Deze centrale controle voert 17 PHP- en 12 JavaScript-testgroepen uit,
+controleert de bronlock en bouwt voor de HTTP-test een schone kandidaat.
+De HTTP-test gebruikt alleen een eigen loopback-server en synthetische
+fixture. Een overgeslagen test wordt afzonderlijk geteld. Na een fout
+niet committen. Het geneste standaardprofiel wordt apart gerapporteerd,
+niet dubbel geteld. Zie de [eindvalidatie 0003e](docs/FINAL_VALIDATION_0003e.md).
+
+## Zelfstandige TNG-scanner (interne kandidaat)
+
+```powershell
+node bin/tng-release-builder.js check
+$candidate = node bin/tng-release-builder.js build --path-only
+if ($LASTEXITCODE -ne 0) { throw 'Bouwen mislukt.' }
+node bin/tng-release-builder.js verify "$candidate"
+if ($LASTEXITCODE -ne 0) { throw 'Verificatie mislukt.' }
+& (Join-Path $candidate 'start-tng.cmd') -CheckOnly
+```
+
+Pas na geslaagde preflight start je dezelfde kandidaat met
+`& (Join-Path $candidate 'start-tng.cmd')`. Deze heeft alleen het
+standaard TNG-profiel; PHP CLI 8.1+ is nodig, geen Composer of Node.js
+voor de basisscan. De optionele aanvullende binaire controle gebruikt
+Node.js 20+ en de opdracht `node bin/tng-binary-review.js export`
+met de absolute scanmap en lokale TNG-bronmap. Het dashboard koppelt
+het detailrapport aan exact dezelfde afgeronde scan.
+
+De kandidaat wordt gebouwd vanuit 40 vastgelegde bronbestanden;
+46 exacte uitvoerbestanden inclusief manifest en SHA256SUMS. Voer de
+integriteitscontrole vóór het scannen uit; toegevoegde lokale
+rapporten maken een gebruikte kandidaat terecht niet pristine.
+De kandidaat bevat een tweetalige QUICKSTART. Uitgebreide handleidingen
+staan in docs. Geen openbare distributie, tag, release of pakketpublicatie
+zolang licentie en toestemming niet zijn vastgesteld.
 
 ## Veiligheid en grenzen
 
@@ -112,3 +161,9 @@ Een overgeslagen test wordt afzonderlijk geteld. Na een fout niet committen.
 - [Gedeelde dashboards 6b](docs/UNIFIED_DASHBOARD_0003d_6b.md)
 - [Testverslag Commit 0003d](docs/TESTVERSLAG_COMMIT_0003d.md)
 - [Eindvalidatie en Git-cycle](docs/FINAL_VALIDATION_0003d.md)
+
+- [Eindvalidatie Commit 0003e](docs/FINAL_VALIDATION_0003e.md)
+- [Testverslag Commit 0003e](docs/TESTVERSLAG_COMMIT_0003e.md)
+- [Zelfstandige TNG-scanner: handleiding (NL)](docs/TNG_SCANNER_HANDLEIDING_NL.md)
+- [Standalone TNG scanner: user guide (EN)](docs/TNG_SCANNER_USER_GUIDE_EN.md)
+- [Licentie- en distributiecontrole](docs/TNG_DISTRIBUTION_LICENSE_REVIEW.md)

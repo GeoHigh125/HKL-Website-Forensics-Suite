@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use HKL\Forensics\Core\Distribution\TNGDistributionPolicy;
 use HKL\Forensics\Modules\TNG\BatchTNGRiskScanner;
 use HKL\Forensics\Modules\TNG\TNGScanInventory;
 
@@ -20,7 +21,8 @@ function printJson(array $data): void
 function usage(): void
 {
     echo "Gebruik:\n";
-    echo "  php bin/tng-risk-scan.php start <lokale-TNG-map> [--hkl] [--hkl-iocs] [--batch-size=100] [--max-batches=1]\n";
+    $profileOptions = TNGDistributionPolicy::STANDARD_ONLY ? "" : " [--hkl] [--hkl-iocs]";
+    echo "  php bin/tng-risk-scan.php start <lokale-TNG-map>{$profileOptions} [--batch-size=100] [--max-batches=1]\n";
     echo "  php bin/tng-risk-scan.php resume <scan-id> [--batch-size=100] [--max-batches=1]\n";
     echo "  php bin/tng-risk-scan.php status <scan-id>\n";
 }
@@ -51,6 +53,7 @@ try {
             throw new InvalidArgumentException('Ongeldige optie voor dit commando.');
         }
     }
+    TNGDistributionPolicy::requireOptions($useHkl, $iocs);
     $scanner = new BatchTNGRiskScanner();
     if ($action === 'start') {
         $id = 'HKL-TNG-' . gmdate('Ymd-His') . '-' . bin2hex(random_bytes(5));

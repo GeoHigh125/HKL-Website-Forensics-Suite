@@ -1,0 +1,102 @@
+HKL TNG Forensics Scanner
+
+NEDERLANDS
+1. Gebruik uitsluitend een kopie van je eigen TNG-installatie op een lokale schijf.
+   Open de scanner nooit als onderdeel van een actieve website.
+2. Installeer PHP CLI 8.1 of hoger indien nodig. PHP wordt niet meegeleverd.
+   Open start-tng.cmd. De starter zoekt php.exe (ook via een Herd-wrapper).
+   Bij een afwijkende installatie kun je HKL_PHP_BINARY instellen.
+3. De browser opent op http://127.0.0.1:8081/. Kies zo nodig Nederlands of English.
+4. Plak het volledige pad naar de TNG-hoofdmap en kies Start scan.
+5. Bekijk de risicotelling, analysedekking en afzonderlijke bevindingen.
+   Een bevinding betekent niet automatisch malware; 100% is geen schoonverklaring.
+6. Pauzeer eerst wanneer je wilt stoppen. Bewaar het scan-ID en de opslagmap.
+   Bij een volgende start kun je dezelfde scan openen of hervatten.
+7. Druk in de starter op Enter of Ctrl+C om de lokale server te stoppen.
+   De rapporten staan lokaal onder storage/scans/<scan-ID>/; deel alleen
+   gecontroleerde, niet-vertrouwelijke gegevens.
+
+De Engelse interface vertaalt de bediening; originele scannerbevindingen
+en serverdiagnostiek zijn voorlopig Nederlands. De scanner voert geen
+volledige database-, server-, shell- of archiefanalyse uit.
+
+ENGLISH
+1. Use a copy of your own TNG installation on a local disk only.
+   Never install the scanner in a live webroot.
+2. Install PHP CLI 8.1 or later if needed. PHP is not bundled.
+   Open start-tng.cmd. It finds php.exe, including a Herd PATH wrapper.
+   For a custom installation, set HKL_PHP_BINARY to your php.exe path.
+3. The browser opens http://127.0.0.1:8081/. Select English and Apply.
+4. Paste the absolute path to the TNG root folder and start the scan.
+5. Review the counts, analysis coverage and individual findings.
+   A finding is not automatically malware; 100% is not a clean-site certificate.
+6. Pause before stopping. Keep the scan ID and storage directory.
+   Open or resume using the same ID after restarting.
+7. Press Enter or Ctrl+C in the launcher to stop the local server.
+   Reports are stored locally under storage/scans/<scan-ID>/. Review reports
+   for confidential data before sharing.
+
+The English interface localizes controls and status labels. Original forensic
+descriptions and server diagnostics are currently in Dutch. This is not a
+complete database, server, shell or archive analysis.
+
+WINDOWS / TROUBLESHOOTING
+- If port 8081 is occupied, run start-tng.cmd -Port 8082.
+- Run start-tng.cmd -CheckOnly to check PHP and the standard edition without
+  starting a server.
+- The starter uses PowerShell RemoteSigned for this process only. Do not
+  disable corporate or system security policies. Review downloaded scripts
+  before removing any Windows download block. If PowerShell execution is
+  restricted, the local manual startup below is an alternative.
+- From the isolated scanner root, using a trusted PHP CLI:
+  php -S 127.0.0.1:8081 -t public bin/standalone-router.php
+  Open http://127.0.0.1:8081/ and use Ctrl+C to stop the server.
+
+OPTIONELE BINAIRE VERVOLGCONTROLE / OPTIONAL BINARY REVIEW
+
+NL: De basisscanner blijft werken zonder Node.js. Voor de aanvullende
+controle is Node.js 20+ nodig. Stop na een afgeronde scan de server.
+Open PowerShell IN de map van de zelfstandige scanner en vul de eigen
+scan-ID en oorspronkelijke lokale bronmap in de volgende opdrachten in.
+Het detailrapport bevat relatieve bestandspaden; houd het lokaal.
+De export schrijft zelf een uniek UTF-8-bestand in de lokale tijdelijke
+map; PowerShell hoeft de JSON-inhoud niet te verwerken.
+
+EN: Node.js 20+ is optional for the supplementary binary review, not
+required for the base scan. Stop the local server after a completed scan.
+Open PowerShell in the standalone scanner directory and substitute your
+own scan ID and original local source folder in these commands. The
+detail report contains relative paths; keep it private. The export writes
+a unique UTF-8 file directly to the local temporary directory.
+
+  $scan = Join-Path (Get-Location).Path 'storage\scans\YOUR-SCAN-ID'
+  $source = 'D:\Back-up\TNG'
+  $review = node bin/tng-binary-review.js export "$scan" "$source"
+  if ($LASTEXITCODE -eq 0) { $review }
+
+NL: Bij succes is $review het volledige bestandspad. Plak dit in het
+bestandskeuzescherm; voor de tijdelijke map typ je %TEMP% in Verkenner.
+Start opnieuw, open dezelfde afgeronde scan en kies het JSON-bestand
+bij Aanvullende binaire controle. Alleen in dit tabblad; geen upload,
+geen opslag in de scanner, geen nieuwe scores. Het dashboard controleert
+de koppeling met de opgeslagen bevindingen. Het advies blijft een
+handmatige controle, geen verificatie van historische bronbytes of
+schoonverklaring. Importlimiet: 8 MiB en 10.000 bevindingen.
+
+EN: On success, $review is the full file path. Paste it into the file
+picker, or open %TEMP% in Explorer. Restart, open the same completed
+scan and select the JSON file under
+Supplementary binary review. Browser-only import, no upload, no score
+changes. The dashboard checks the reference to the stored findings.
+Review advice is not proof of historical source bytes or a clean-site
+verdict. Import limit: 8 MiB and 10,000 findings.
+
+NL: Bij [row-hash] of [utf8] maak je het bestand opnieuw met export.
+Bij [reference-unavailable] controleer je de lokale server en scan.
+Gebruik geen PowerShell-pipeline om een JSON-detailbestand op te slaan.
+EN: For [row-hash] or [utf8], regenerate with export. For
+[reference-unavailable], check the local server and completed scan.
+Do not save detail JSON through a PowerShell text pipeline.
+
+Verwijder het privérapport wanneer het niet meer nodig is.
+Delete the private temporary JSON when it is no longer needed.

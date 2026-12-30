@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use HKL\Forensics\Core\Distribution\TNGDistributionPolicy;
 use HKL\Forensics\Http\Controllers\TNGDashboardController;
 
 require dirname(__DIR__) . '/vendor/autoload.php';
@@ -21,9 +22,10 @@ header("Content-Security-Policy: default-src 'self'; script-src 'self'; style-sr
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>TNG | HKL Website Forensics Suite</title>
-    <link rel="stylesheet" href="/assets/css/dashboard.css?v=0003d-6b">
+    <link rel="stylesheet" href="/assets/css/dashboard.css?v=0003e-4e">
     <script defer src="/assets/js/dashboard-ui.js?v=0003d-6b"></script>
-    <script defer src="/assets/js/tng-dashboard.js?v=0003d-6b"></script>
+    <script defer src="/assets/js/binary-review-panel.js?v=0003e-4e.1"></script>
+    <script defer src="/assets/js/tng-dashboard.js?v=0003e-4e"></script>
 </head>
 <body>
 <?php
@@ -37,6 +39,7 @@ require dirname(__DIR__) . '/resources/views/dashboard_header.php';
         <form id="tng-start-form">
             <label for="scan_path">Scanpad</label>
             <input id="scan_path" type="text" required maxlength="4096" autocomplete="off" placeholder="D:\Back-up\genealogie">
+            <?php if (!TNGDistributionPolicy::STANDARD_ONLY): ?>
             <fieldset>
                 <legend>Scaninstellingen</legend>
                 <label for="map_profile">Mapprofiel</label>
@@ -47,13 +50,18 @@ require dirname(__DIR__) . '/resources/views/dashboard_header.php';
                 <label class="check"><input id="include_hkl_iocs" type="checkbox"> Historische HKL-incidentindicatoren meenemen</label>
                 <p class="muted">Het HKL-mapprofiel en de incidentindicatoren zijn onafhankelijke instellingen.</p>
             </fieldset>
+            <?php else: ?>
+                <input id="map_profile" type="hidden" value="standard">
+                <input id="include_hkl_iocs" type="checkbox" hidden>
+                <p class="muted">Mapprofiel: Standaard TNG.</p>
+            <?php endif; ?>
             <div class="form-actions"><button type="submit" id="start-button">Start scan</button></div>
         </form>
         <details id="resume-panel">
             <summary>Bestaande scan openen of hervatten</summary>
             <form id="tng-resume-form" class="resume-form">
                 <label for="resume_id">Scan-ID</label>
-                <input id="resume_id" type="text" required maxlength="62" placeholder="HKL-TNG-20261230-053120-60dc2266af" autocomplete="off">
+                <input id="resume_id" type="text" required maxlength="62" placeholder="HKL-TNG-YYYYMMDD-HHMMSS-xxxxxxxxxx" autocomplete="off">
                 <button type="submit" id="resume-button">Open / hervat scan</button>
             </form>
             <p class="muted">Ook scan-ID's van de TNG CLI worden ondersteund. Een afgeronde scan opent het rapport.</p>
@@ -119,6 +127,8 @@ require dirname(__DIR__) . '/resources/views/dashboard_header.php';
             <p class="muted">Checkpointduur kan ook pauzes en wachttijd bevatten. Actieve tijd meet alleen de serverbatches.</p>
         </details>
     </section>
+
+    <section class="card" id="binary-review-section" hidden></section>
 
     <?php
     $dashboardReportServerSide = true;

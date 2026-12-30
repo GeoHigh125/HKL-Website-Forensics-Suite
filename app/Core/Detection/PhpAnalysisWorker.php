@@ -7,6 +7,7 @@ declare(strict_types=1);
  * De argumenten wijzen naar te lezen tekst; nooit naar uit te voeren PHP.
  */
 
+use HKL\Forensics\Core\Distribution\TNGDistributionPolicy;
 use HKL\Forensics\Core\Detection\PhpAnalysisLimits;
 use HKL\Forensics\Core\Detection\PhpAnalysisContext;
 use HKL\Forensics\Core\Detection\PhpPatternAnalyzer;
@@ -32,7 +33,9 @@ try {
     $analysisContext = isset($argv[3])
         ? PhpAnalysisContext::fromWorkerArgument($argv[3])
         : null;
+    PhpAnalysisContext::assertForRuntime($analysisContext);
 
+    TNGDistributionPolicy::requireLocalSource($argv[1]);
     $source = PhpAnalysisLimits::readSource($argv[1], PhpAnalysisLimits::MAX_SOURCE_BYTES);
     $analyzer = new PhpPatternAnalyzer(null, new PhpSourceTokenizer(true));
 

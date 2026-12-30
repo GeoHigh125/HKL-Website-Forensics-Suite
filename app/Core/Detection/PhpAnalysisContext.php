@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace HKL\Forensics\Core\Detection;
 
+use HKL\Forensics\Core\Distribution\TNGDistributionPolicy;
 use InvalidArgumentException;
 
 /**
@@ -22,6 +23,17 @@ final class PhpAnalysisContext
     ) {
         if ($pathReduction < 0 || $pathReduction > 49) {
             throw new InvalidArgumentException('Ongeldige contextuele scoreverlaging.');
+        }
+        self::assertForRuntime($this);
+    }
+
+    /** The standard build accepts only an explicit TNG analysis context. */
+    public static function assertForRuntime(?self $context): void
+    {
+        if (TNGDistributionPolicy::STANDARD_ONLY
+            && ($context === null || $context->includeHistoricalHklIocs
+                || $context->pathReduction !== 0 || !$context->calibrateUpload)) {
+            throw new InvalidArgumentException('Expliciete standaard-TNG-analysecontext vereist.');
         }
     }
 

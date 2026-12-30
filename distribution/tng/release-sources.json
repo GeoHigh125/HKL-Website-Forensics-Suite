@@ -1,0 +1,272 @@
+{
+  "schema": "hkl-tng-candidate-sources-v1",
+  "baseline_commit": "9bb509b8ee0325cd67cd957052d7913d477836a4",
+  "integrated_steps": [
+    "0003e-2",
+    "0003e-3",
+    "0003e-4a",
+    "0003e-4b",
+    "0003e-4c",
+    "0003e-4d",
+    "0003e-4e",
+    "0003e-4e.1"
+  ],
+  "normalization": "utf8-lf",
+  "version": "0.1.0-dev.4e.1",
+  "public_release": false,
+  "license_status": "unconfirmed",
+  "sources": [
+    {
+      "destination": "QUICKSTART.txt",
+      "source": "distribution/tng/standalone/QUICKSTART.txt",
+      "bytes": 5701,
+      "sha256": "c1ee6b573e57f9f57d7ea7be9b34857ec9d50f7c748ba19ffa6811382ccd77fb"
+    },
+    {
+      "destination": "app/Core/Detection/DetectionScore.php",
+      "source": "app/Core/Detection/DetectionScore.php",
+      "bytes": 4110,
+      "sha256": "8e1fa6f69e024a9dafbd309977d8141c0357f70ef6d250407f40fe77161575a2"
+    },
+    {
+      "destination": "app/Core/Detection/FindingConsolidator.php",
+      "source": "app/Core/Detection/FindingConsolidator.php",
+      "bytes": 5457,
+      "sha256": "0fb52c6be3825bcc9c77ec5493d30719c8424522f8ed3e88b5bf09a6e035c1e2"
+    },
+    {
+      "destination": "app/Core/Detection/PhpAnalysisContext.php",
+      "source": "app/Core/Detection/PhpAnalysisContext.php",
+      "bytes": 2800,
+      "sha256": "a4440cd9b43af9510a3fd2575c380d4dcdf6c1d84645a4e495e4cc0486563554"
+    },
+    {
+      "destination": "app/Core/Detection/PhpAnalysisLimits.php",
+      "source": "app/Core/Detection/PhpAnalysisLimits.php",
+      "bytes": 4520,
+      "sha256": "31e4ff3a88a79aa88503d2cc80f48821c89334770a8804b9da7ba3a9e745d28c"
+    },
+    {
+      "destination": "app/Core/Detection/PhpAnalysisWorker.php",
+      "source": "app/Core/Detection/PhpAnalysisWorker.php",
+      "bytes": 2103,
+      "sha256": "0ad5134656e20197fa8ec1e53d52801702c03a35aa1831ea688d2a0921d6ca09"
+    },
+    {
+      "destination": "app/Core/Detection/PhpBinaryMarker.php",
+      "source": "app/Core/Detection/PhpBinaryMarker.php",
+      "bytes": 19404,
+      "sha256": "55c1965f3904c7ebd082189ac30c77c77da24ad87451c2f3db27177cba2981f8"
+    },
+    {
+      "destination": "app/Core/Detection/PhpFileAnalyzer.php",
+      "source": "app/Core/Detection/PhpFileAnalyzer.php",
+      "bytes": 15023,
+      "sha256": "aba093e6218c457a49aa52f87994ea2c1b6b005e8e0bc2330434dc9febc3aa0d"
+    },
+    {
+      "destination": "app/Core/Detection/PhpPatternAnalyzer.php",
+      "source": "app/Core/Detection/PhpPatternAnalyzer.php",
+      "bytes": 38208,
+      "sha256": "1b96e443baf091345335064baad55bf8fd1708d15ab4781c21fedc524f2b3087"
+    },
+    {
+      "destination": "app/Core/Detection/PhpSourceTokenizer.php",
+      "source": "app/Core/Detection/PhpSourceTokenizer.php",
+      "bytes": 13225,
+      "sha256": "33379c53ba21c0c1bd0d0dc0b2b1646ed7866a6f079222aa5fa1c5e1536fa054"
+    },
+    {
+      "destination": "app/Core/Detection/PhpUploadEvidence.php",
+      "source": "app/Core/Detection/PhpUploadEvidence.php",
+      "bytes": 5478,
+      "sha256": "0b93411b9a1505bfb48fb9433f97dc3c8c19c019d2a239eda11ac9cd1ff32289"
+    },
+    {
+      "destination": "app/Core/Detection/SafeContext.php",
+      "source": "app/Core/Detection/SafeContext.php",
+      "bytes": 10257,
+      "sha256": "72a625814da5869f34c54d7417993575458bee2127d6c77a8ee8186f8250a255"
+    },
+    {
+      "destination": "app/Core/Distribution/TNGDistributionPolicy.php",
+      "source": "distribution/tng/variants/TNGDistributionPolicy.php.dist",
+      "bytes": 2058,
+      "sha256": "f15baa60c352197c3532bab04d8f17758fca23e9e614dd4a388dd1c441560d71"
+    },
+    {
+      "destination": "app/Core/PathGuard.php",
+      "source": "app/Core/PathGuard.php",
+      "bytes": 564,
+      "sha256": "ee88add1901353e071b60d1da551a3428f71f17e9a413740ae8f52e88b8b1e5f"
+    },
+    {
+      "destination": "app/Http/Controllers/TNGDashboardController.php",
+      "source": "app/Http/Controllers/TNGDashboardController.php",
+      "bytes": 7316,
+      "sha256": "fccbf320688668f4d4d9c84a69d4146717da48f5644dbf4c0364d9b1555f01c0"
+    },
+    {
+      "destination": "app/Modules/TNG/BatchTNGRiskScanner.php",
+      "source": "app/Modules/TNG/BatchTNGRiskScanner.php",
+      "bytes": 35095,
+      "sha256": "51d67a37f13a8e1ef079f0fcfa6795f3ddec9ff5361b9f4c332bcc84669970c2"
+    },
+    {
+      "destination": "app/Modules/TNG/TNGContentProbe.php",
+      "source": "app/Modules/TNG/TNGContentProbe.php",
+      "bytes": 4460,
+      "sha256": "65e02439ebf6a0457d80b3391a990b037665c4eefe7ac50efc87516b4a3ac903"
+    },
+    {
+      "destination": "app/Modules/TNG/TNGDetector.php",
+      "source": "app/Modules/TNG/TNGDetector.php",
+      "bytes": 6969,
+      "sha256": "c77024fd3accd3019b2ea5b9c749ab265faa7a6a210d7a215b19d2d74b8559ac"
+    },
+    {
+      "destination": "app/Modules/TNG/TNGDirectoryClassifier.php",
+      "source": "app/Modules/TNG/TNGDirectoryClassifier.php",
+      "bytes": 14015,
+      "sha256": "1db83ac25c6939be5232edd1e9a5c1be9d46270f8a559cc0d85e9a7a746683b6"
+    },
+    {
+      "destination": "app/Modules/TNG/TNGRiskScanner.php",
+      "source": "app/Modules/TNG/TNGRiskScanner.php",
+      "bytes": 17996,
+      "sha256": "fe1c0d529d8f15578d499cbd3cfb3014548e0f359d1ec138ef5b7bae26da6ccb"
+    },
+    {
+      "destination": "app/Modules/TNG/TNGScanInventory.php",
+      "source": "app/Modules/TNG/TNGScanInventory.php",
+      "bytes": 7782,
+      "sha256": "4e57e3d5f32dbd833612c27236fb260a631242b745c6bc205a2b470ab2f06ce3"
+    },
+    {
+      "destination": "app/Modules/TNG/TNGScanStorage.php",
+      "source": "app/Modules/TNG/TNGScanStorage.php",
+      "bytes": 8453,
+      "sha256": "091900fb58bd6166599d767eb2747b9ee65788a880fc7425a0ef70450e31484f"
+    },
+    {
+      "destination": "app/Modules/TNG/TNGSpecificRiskDetector.php",
+      "source": "app/Modules/TNG/TNGSpecificRiskDetector.php",
+      "bytes": 22423,
+      "sha256": "d84b33907d9d91ec3bee3509d446e44f83d3372685560270f6279d0530e8d0d2"
+    },
+    {
+      "destination": "bin/standalone-bootstrap.php",
+      "source": "distribution/tng/standalone/bin/standalone-bootstrap.php",
+      "bytes": 899,
+      "sha256": "ca8286bd38a413d8053713e974edecfa9fab1405b5fe1431581a385296ac152b"
+    },
+    {
+      "destination": "bin/standalone-check.php",
+      "source": "distribution/tng/standalone/bin/standalone-check.php",
+      "bytes": 1871,
+      "sha256": "a240b77c48d65f70c978c449a432829884330556b38a3719c8f27d8f69ebedd1"
+    },
+    {
+      "destination": "bin/standalone-router.php",
+      "source": "distribution/tng/standalone/bin/standalone-router.php",
+      "bytes": 1775,
+      "sha256": "42bee3a8918ea66e219f5ee3885a8b7a139e87ba449efc39c9e7fbed1786b152"
+    },
+    {
+      "destination": "bin/start-tng.ps1",
+      "source": "distribution/tng/standalone/bin/start-tng.ps1",
+      "bytes": 4950,
+      "sha256": "a7420d552a893d18746a7e94cdb938bd84615d760dea9e6097cab54c6ab1587b"
+    },
+    {
+      "destination": "bin/tng-binary-review.js",
+      "source": "bin/tng-binary-review.js",
+      "bytes": 15742,
+      "sha256": "e02c7376a6a482c2f6364e995927e2e69a131bb38f085ba15ab5b79ad3f5908e"
+    },
+    {
+      "destination": "bin/tng-binary-verify.js",
+      "source": "bin/tng-binary-verify.js",
+      "bytes": 33580,
+      "sha256": "c7da5561b3575d39bd2f04960ca14a83ab43be58fe57b192799b82921eb3f995"
+    },
+    {
+      "destination": "bin/tng-review-policy.js",
+      "source": "distribution/tng/variants/tng-review-policy.js.dist",
+      "bytes": 147,
+      "sha256": "e20295edfef50e62ff5580f944afd25ad4ed147149527d81291f868a49d5be86"
+    },
+    {
+      "destination": "bin/tng-risk-scan.php",
+      "source": "bin/tng-risk-scan.php",
+      "bytes": 4859,
+      "sha256": "de0a68e934960fbdfe383ae80e28e253f4d036cf5c2ce527325734680b7d8e54"
+    },
+    {
+      "destination": "public/assets/css/dashboard.css",
+      "source": "public/assets/css/dashboard.css",
+      "bytes": 8801,
+      "sha256": "67abf92794ad01e4749af00043ce6f6a5a2f90bf33e4b3a13d5aca86b3fb0159"
+    },
+    {
+      "destination": "public/assets/css/standalone.css",
+      "source": "distribution/tng/standalone/public/assets/css/standalone.css",
+      "bytes": 411,
+      "sha256": "f73fe8b7234739ccadd47822efcfd240fad4a17b9c599d705dee97132c2ae2e1"
+    },
+    {
+      "destination": "public/assets/js/binary-review-panel.js",
+      "source": "public/assets/js/binary-review-panel.js",
+      "bytes": 25225,
+      "sha256": "6b1831722192ae3303120daea263478165ba1275ca7e5eae85f8656c1b15700e"
+    },
+    {
+      "destination": "public/assets/js/standalone-dashboard.js",
+      "source": "distribution/tng/standalone/public/assets/js/standalone-dashboard.js",
+      "bytes": 18314,
+      "sha256": "9604813b4f7e7f19d705f6539521c02af92f38589c7eb4ac4b8384f9fdd0c000"
+    },
+    {
+      "destination": "public/assets/js/standalone-language.js",
+      "source": "distribution/tng/standalone/public/assets/js/standalone-language.js",
+      "bytes": 5036,
+      "sha256": "1cc6e9602fb568b7de5ddbf4bc83a721d9a988267af3a6d45ab45a072f802fcc"
+    },
+    {
+      "destination": "public/assets/js/standalone-ui.js",
+      "source": "distribution/tng/standalone/public/assets/js/standalone-ui.js",
+      "bytes": 4710,
+      "sha256": "2b86578a7e2590371bcd3350566ca1d6ce57dc51170fbccb086cf8e8a15ced09"
+    },
+    {
+      "destination": "public/index.php",
+      "source": "distribution/tng/standalone/public/index.php",
+      "bytes": 12051,
+      "sha256": "cef525bc3555e935f2e476e6c6d9501fc1a1d841a80214db9ed20070dd89f5f9"
+    },
+    {
+      "destination": "public/tng-api.php",
+      "source": "distribution/tng/standalone/public/tng-api.php",
+      "bytes": 2176,
+      "sha256": "802999bdd508dd127caad9f7ccaddaefbdcc8d2e504751dcac44653a5fcdbdc8"
+    },
+    {
+      "destination": "start-tng.cmd",
+      "source": "distribution/tng/standalone/start-tng.cmd",
+      "bytes": 261,
+      "sha256": "8feb7989ccd3cae66a1dc6cb4d0293c66c67e525884d074a79932ffaa63c8e9f"
+    }
+  ],
+  "dependency_evidence": [
+    {
+      "source": "composer.json",
+      "bytes": 312,
+      "sha256": "19379698f141a2fb44bd66203781dc3d6d0c867a96315132ad510beed25d0642"
+    },
+    {
+      "source": "composer.lock",
+      "bytes": 598,
+      "sha256": "5536d5c4dfad107721351c34974b2de4bd125d74fc7f210a2387fab7b0e4dad7"
+    }
+  ]
+}

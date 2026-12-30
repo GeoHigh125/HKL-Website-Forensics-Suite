@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace HKL\Forensics\Modules\TNG;
 
+use HKL\Forensics\Core\Distribution\TNGDistributionPolicy;
 use FilesystemIterator;
 use HKL\Forensics\Core\PathGuard;
 use RuntimeException;
@@ -24,6 +25,8 @@ final class TNGScanInventory
     public function initialize(string $scanId, string $rootPath, string $storagePath,
         bool $useHklProfile = false, bool $includeHklIocs = false): array
     {
+        TNGDistributionPolicy::requireOptions($useHklProfile, $includeHklIocs);
+        TNGDistributionPolicy::requireLocalSource($rootPath);
         $platform = (new TNGDetector())->detect($rootPath);
         if (!$platform['recognized']) {
             throw new RuntimeException('De lokale bronmap is niet als TNG herkend.');
@@ -66,6 +69,9 @@ final class TNGScanInventory
                 'total_files' => $total, 'inventory_bytes' => $bytes,
                 'inventory_sha256' => hash_final($hash), 'inventory_coverage' => $stats,
             ];
+            if (TNGDistributionPolicy::STANDARD_ONLY) {
+                $manifest['distribution_policy'] = TNGDistributionPolicy::SCAN_POLICY;
+            }
             $progress = [
                 'scan_id' => $scanId, 'platform' => 'TNG', 'status' => 'completed', 'phase' => 'completed',
                 'inventory_kind' => self::KIND, 'total_files' => $total, 'processed_files' => $total,

@@ -109,6 +109,8 @@ class HKLTngDashboard {
         this.api = api;
         this.storage = storage;
         this.scanId = null;
+        this.binaryReview = typeof window !== 'undefined'
+            ? window.HKLBinaryReview?.mount(doc, api) : null;
         this.busy = false;
         this.finished = false;
         this.reportBusy = false;
@@ -193,6 +195,7 @@ class HKLTngDashboard {
             this.showError(new Error('Gebruik het volledige HKL-TNG-scan-ID uit de scanmap.'));
             return;
         }
+        this.binaryReview?.reset();
         this.busy = true;
         this.finished = false;
         this.page = null;
@@ -222,6 +225,7 @@ class HKLTngDashboard {
                 this.set('risk-status', 'Gepauzeerd – opgeslagen checkpoint behouden');
             } else {
                 this.finished = true;
+                this.binaryReview?.reset(id);
                 this.set('operation-status', 'Risicoanalyse afgerond. Dit is geen schoonverklaring.');
                 this.show('findings-section');
                 this.set('report-location', 'storage/scans/' + id + '/ (findings.jsonl en risk-summary.json)');

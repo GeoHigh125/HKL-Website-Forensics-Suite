@@ -1,0 +1,220 @@
+{
+  "schema": "hkl-tng-distribution-v1",
+  "id": "tng-standard",
+  "baseline_commit": "9bb509b8ee0325cd67cd957052d7913d477836a4",
+  "stage": "planning",
+  "export_enabled": false,
+  "policy": {
+    "platform": "TNG",
+    "map_profile": "standard",
+    "include_hkl_iocs": false,
+    "local_only": true,
+    "read_only_target": true,
+    "include_website_files": false,
+    "include_scan_results": false,
+    "include_existing_vendor": false,
+    "include_git_history": false
+  },
+  "sources": [
+    {
+      "path": "app/Core/Detection/DetectionScore.php",
+      "action": "reuse-candidate"
+    },
+    {
+      "path": "app/Core/Detection/FindingConsolidator.php",
+      "action": "reuse-candidate"
+    },
+    {
+      "path": "app/Core/Detection/PhpAnalysisLimits.php",
+      "action": "reuse-candidate"
+    },
+    {
+      "path": "app/Core/Detection/PhpBinaryMarker.php",
+      "action": "reuse-candidate"
+    },
+    {
+      "path": "app/Core/Detection/PhpSourceTokenizer.php",
+      "action": "reuse-candidate"
+    },
+    {
+      "path": "app/Core/Detection/PhpUploadEvidence.php",
+      "action": "reuse-candidate"
+    },
+    {
+      "path": "app/Core/PathGuard.php",
+      "action": "reuse-candidate"
+    },
+    {
+      "path": "app/Core/Performance/ScanPerformanceReport.php",
+      "action": "reuse-candidate"
+    },
+    {
+      "path": "app/Modules/TNG/TNGContentProbe.php",
+      "action": "reuse-candidate"
+    },
+    {
+      "path": "app/Modules/TNG/TNGDetector.php",
+      "action": "reuse-candidate"
+    },
+    {
+      "path": "app/Modules/TNG/TNGScanStorage.php",
+      "action": "reuse-candidate"
+    },
+    {
+      "path": "bin/scan-performance.php",
+      "action": "reuse-candidate"
+    },
+    {
+      "path": "composer.json",
+      "action": "reuse-candidate"
+    },
+    {
+      "path": "composer.lock",
+      "action": "reuse-candidate"
+    },
+    {
+      "path": "public/assets/css/dashboard.css",
+      "action": "reuse-candidate"
+    },
+    {
+      "path": "public/assets/js/dashboard-ui.js",
+      "action": "reuse-candidate"
+    },
+    {
+      "path": "resources/views/dashboard_findings.php",
+      "action": "reuse-candidate"
+    },
+    {
+      "path": "app/Core/Detection/PhpAnalysisContext.php",
+      "action": "review-required",
+      "reason": "Platformcontext en optionele HKL-indicatoren scheiden."
+    },
+    {
+      "path": "app/Core/Detection/PhpAnalysisWorker.php",
+      "action": "review-required",
+      "reason": "Standaardpolicy ook voor de afzonderlijke analyseworker controleren."
+    },
+    {
+      "path": "app/Core/Detection/PhpFileAnalyzer.php",
+      "action": "review-required",
+      "reason": "Historische HKL-indicatoren en fallback controleren."
+    },
+    {
+      "path": "app/Core/Detection/PhpPatternAnalyzer.php",
+      "action": "review-required",
+      "reason": "Generieke detectoren behouden, HKL-specifieke regels isoleren."
+    },
+    {
+      "path": "app/Core/Detection/SafeContext.php",
+      "action": "review-required",
+      "reason": "Platform- en locatiecontext in standaard-TNG controleren."
+    },
+    {
+      "path": "app/Http/Controllers/TNGDashboardController.php",
+      "action": "review-required",
+      "reason": "Standaardprofiel en lokale API-controles server-side afdwingen."
+    },
+    {
+      "path": "app/Modules/TNG/BatchTNGRiskScanner.php",
+      "action": "review-required",
+      "reason": "Ook hervatten en openen moeten de distributiepolicy respecteren."
+    },
+    {
+      "path": "app/Modules/TNG/TNGDirectoryClassifier.php",
+      "action": "review-required",
+      "reason": "HKL-mappen niet als standaardprofiel meenemen."
+    },
+    {
+      "path": "app/Modules/TNG/TNGRiskScanner.php",
+      "action": "review-required",
+      "reason": "Standaardpolicy expliciet aan inhoudsanalyse doorgeven."
+    },
+    {
+      "path": "app/Modules/TNG/TNGScanInventory.php",
+      "action": "review-required",
+      "reason": "Standaardpolicy bij inventaris en scanmanifest afdwingen."
+    },
+    {
+      "path": "app/Modules/TNG/TNGSpecificRiskDetector.php",
+      "action": "review-required",
+      "reason": "HKL-incidentprofiel scheiden van generieke indicatoren."
+    },
+    {
+      "path": "bin/tng-risk-scan.php",
+      "action": "review-required",
+      "reason": "Standaardinstellingen ook bij de CLI afdwingen."
+    },
+    {
+      "path": "public/assets/js/tng-dashboard.js",
+      "action": "review-required",
+      "reason": "HKL-keuzes en browseropslagcontext voor de standalone editie herzien."
+    },
+    {
+      "path": "public/tng-api.php",
+      "action": "review-required",
+      "reason": "Loopback en distributiepolicy controleren; geen publieke hosting."
+    },
+    {
+      "path": "public/tng.php",
+      "action": "review-required",
+      "reason": "Standalone dashboard zonder HKL-incidentinstellingen."
+    },
+    {
+      "path": "resources/views/dashboard_header.php",
+      "action": "review-required",
+      "reason": "Geen MediaWiki-navigatie in de standalone editie."
+    }
+  ],
+  "generated": [
+    {
+      "path": "README.md",
+      "purpose": "Installatie en korte gebruikershandleiding, zonder HKL-lokale paden."
+    },
+    {
+      "path": "LICENSE",
+      "purpose": "Licentie en copyrightvermelding na bevestiging door HKL."
+    },
+    {
+      "path": "config/app.php",
+      "purpose": "Generieke distributieconfiguratie, geen websiteconfiguratie."
+    },
+    {
+      "path": "public/index.php",
+      "purpose": "Standalone startpagina voor TNG, geen MediaWiki."
+    },
+    {
+      "path": "start-tng.cmd",
+      "purpose": "Lokale Windows-starter met betrouwbare PHP-detectie."
+    },
+    {
+      "path": "storage/scans/.gitkeep",
+      "purpose": "Lege opslagmap, geen bestaande rapporten."
+    },
+    {
+      "path": "vendor/autoload.php",
+      "purpose": "Gegenereerde autoloader uit een aparte schone build, niet uit de bestaande vendor-map."
+    }
+  ],
+  "blockers": [
+    {
+      "id": "standard-policy",
+      "description": "Standaard TNG-policy en HKL-opties isoleren, inclusief browser, CLI, worker en hervatten."
+    },
+    {
+      "id": "standalone-ui",
+      "description": "TNG-startpagina, generieke instellingen, taal en navigatie aanpassen."
+    },
+    {
+      "id": "license",
+      "description": "Bevestig distributietoestemming en licentie; composer noemt MIT, maar een LICENSE-bestand ontbreekt in de gecontroleerde commit."
+    },
+    {
+      "id": "clean-build",
+      "description": "Generator, schoon autoloadingproces, manifest en SHA-256-checks bouwen en testen."
+    },
+    {
+      "id": "release-validation",
+      "description": "Gecombineerde regressies, geïsoleerde installatie, standaard-TNG-test en controle op privégegevens."
+    }
+  ]
+}

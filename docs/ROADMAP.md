@@ -87,8 +87,10 @@ Een algemene veilige-domeinenlijst is niet toegevoegd. Een vertrouwde locatie of
 - [x] Bestand 6a: prestatievalidatie en optimalisatie.
 - [x] Bestand 6b: gedeelde dashboards en CSS; 32/32 JavaScript-tests en praktijkcontrole.
 - [x] Bestand 7: documentatie en centrale eindvalidatie voorbereid.
-- [ ] Bestand 7: gezamenlijke regressies lokaal uitvoeren en SKIP-redenen beoordelen.
-- [ ] Bestand 7: Git-status, commit en push bevestigen.
+- [x] Bestand 7: gezamenlijke regressies lokaal uitgevoerd: 470/476 geslaagd, 6 overgeslagen, 0 mislukt; 54/54 syntaxcontroles.
+- [x] Bestand 7: Herd-compatibiliteit van de eindvalidatie en Git-opslagcontrole bevestigd.
+- [ ] Bestand 7: bevestig de zes specifieke SKIP-redenen en controleer de staged wijzigingen.
+- [x] Bestand 7: Git-status, commit en push bevestigd (9bb509b, 30 december 2026).
 - [ ] Resterende meldingen bron voor bron beoordelen; actuele TNG-versie apart onderzoeken.
 
 Praktijkmetingen: MediaWiki 46.044 records, 26 bevindingen; TNG 15.0.4
@@ -97,10 +99,36 @@ lokale kopie. TNG-padgegevens omvatten nog geen volledige bronhashes;
 1.930 grote bestanden zijn steekproefsgewijs gecontroleerd. De resultaten
 zijn geen schoonverklaring van een website.
 
+## Commit 0003e — TNG Scanner Distribution (technisch gevalideerd, Git-cycle open)
+
+- [x] Bestand 1: distributieprofiel en gecontroleerde broninventaris.
+- [x] Bestand 2: standaardpolicy en isolatie van interne HKL-indicatoren.
+- [x] Bestand 3: zelfstandige TNG-bediening, taalkeuze en lokale starter.
+- [x] Bestand 4: clean builder, vaste bronlock, bestandshashes en manifest.
+- [x] Bestand 4a/4b: binaire marker- en fragmentcontext gekalibreerd.
+- [x] Bestand 4b.1: veilige synthetische regressiefixtures en distributiehygiëne.
+- [x] Bestand 4c/4d: begrensde binaire verificatie en handmatige controleprioriteit naast de originele scores.
+- [x] Bestand 4e/4e.1: dashboardintegratie, UTF-8-export en gerichte importdiagnostiek.
+- [x] Praktijkimport 4e.1: 105/105 geselecteerde binaire bestanden, 0 onvolledig; juiste scan geaccepteerd, andere scan geweigerd.
+- [x] Bestand 5: gezamenlijke validator, tweetalige handleidingen, Git-scopecontrole en testverslag voorbereid.
+- [x] Bestand 5/5a: volledige gecombineerde Windows-eindvalidatie geslaagd: 89/89 syntax, 720/729 regressies, 9 verklaarde OS-afhankelijke skips, 0 mislukt.
+- [x] Bestand 5a: Windows Git-padcompatibiliteit hersteld; finale Git-fixtures 11/11 (niet de werkelijke repositorycontrole).
+- [x] Schone kandidaat 0.1.0-dev.4e.1: 40 vastgelegde bronnen, 46 exacte bestanden (44 payload), Windows-preflight geslaagd met PHP 8.4.27.
+- [x] Definitieve technische testresultaten vastgelegd in de einddocumentatie.
+- [ ] Bestand 5: Git-inhoud beoordelen, lokale commit bevestigen, push alleen naar bevestigde toegestane private repository.
+- [ ] Openbare distributietoestemming, expliciete licentie en rechtencontrole.
+- [ ] Verdere onafhankelijke praktijktests op een schone TNG-release en representatieve installaties, waaronder een actuele versie.
+
+De privé-kandidaat blijft versie 0.1.0-dev.4e.1. In de praktijk bleven
+158 oorspronkelijke bevindingen (0 kritiek, 75 hoog, 15 middel,
+68 laag) met 85 prioriteits-, 10 context- en 63 reguliere controles.
+Dit is geen clean-site-oordeel. De scanner blijft alleen-lezen voor
+de scanbron en gebruikt aparte lokale rapportage.
+
 ### Vervolgvoorstellen (nog niet ingepland)
 
-- Releaseverpakking, gebruikershandleiding en tests op representatieve TNG-versies
-  en installaties; pas daarna distributie aan andere TNG-gebruikers.
+- Na licentie/toestemming en representatieve onafhankelijke tests: afzonderlijk
+  besluit over openbare releaseverpakking en distributie aan TNG-gebruikers.
 - Optionele TNG-integriteitsbaseline en vergelijking met een geautoriseerde
   schone kopie van dezelfde versie en extensies.
 - Gedeelde rapportage, verbeterde dekking en overzicht van bestaande scans.

@@ -10,6 +10,7 @@ use HKL\Forensics\Modules\TNG\TNGRiskScanner;
 use HKL\Forensics\Modules\TNG\TNGSpecificRiskDetector;
 
 require dirname(__DIR__) . '/vendor/autoload.php';
+require __DIR__ . '/fixtures/BinaryContainerFixtures.php';
 
 final class BatchSkip extends RuntimeException {}
 
@@ -305,9 +306,36 @@ $cases['Te groot PHP-bestand blijft onvolledig en de batch loopt door'] = static
     check($p['total_records'] === 13 && $p['processed_records'] === 13 && $p['php_incomplete'] === 1
         && $p['incomplete_records'] === 1 && $p['coverage_status'] === 'limited', 'Onvolledige PHP-analyse verborgen.');
 };
+$cases['Oude onafgeronde detectieversie wordt zonder overschrijven geweigerd'] = static function (string $base): void {
+    [, $store, $id, $directory] = initialize($base);
+    $directory = TNGScanStorage::scanDirectory($id, $store);
+    $scanner = new BatchTNGRiskScanner();
+    $scanner->initialize($id, $store);
+    $p = $scanner->processBatch($id, $store, 1);
+    check($p['status'] !== 'completed', 'Fixture onverwacht voltooid.');
+    unset($p['detection_revision']);
+    TNGScanStorage::writeJson($directory, BatchTNGRiskScanner::PROGRESS, $p);
+    $progressPath = $directory . '/' . BatchTNGRiskScanner::PROGRESS;
+    $before = file_get_contents($progressPath);
+    $findingPath = $directory . '/' . BatchTNGRiskScanner::FINDINGS;
+    $rows = file_get_contents($findingPath);
+    rejects(static fn () => $scanner->processBatch($id, $store, 1));
+    check(file_get_contents($progressPath) === $before && file_get_contents($findingPath) === $rows,
+        'Oude gegevens gewijzigd.');
+};
+$cases['Oud afgerond rapport blijft leesbaar zonder heranalyse'] = static function (string $base): void {
+    [, $store, $id, $directory] = initialize($base);
+    $directory = TNGScanStorage::scanDirectory($id, $store);
+    $p = finish($id, $store);
+    unset($p['detection_revision']);
+    TNGScanStorage::writeJson($directory, BatchTNGRiskScanner::PROGRESS, $p);
+    $scanner = new BatchTNGRiskScanner();
+    check($scanner->progress($id, $store)['status'] === 'completed'
+        && count($scanner->findings($id, $store)) === $p['findings'], 'Historisch rapport onleesbaar.');
+};
 $cases['Binaire marker- en fragmentcontext blijven in batchstatistiek zichtbaar'] = static function (string $base): void {
     [$root, $store] = fixture($base);
-    put($root, 'photos/random.png', "\x89PNG\r\n\x1a\n\x00<?=\x00\xff");
+    put($root, 'photos/random.png', BinaryContainerFixtures::png("\x00<?=\x00\xff"));
     $id = 'HKL-TNG-context';
     (new TNGScanInventory())->initialize($id, $root, $store);
     $p = finish($id, $store);

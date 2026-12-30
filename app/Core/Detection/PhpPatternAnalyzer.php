@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace HKL\Forensics\Core\Detection;
 
+use HKL\Forensics\Internal\HklInternalProfile;
 final class PhpPatternAnalyzer
 {
     private SafeContext $context;
@@ -41,23 +42,27 @@ final class PhpPatternAnalyzer
         ?PhpAnalysisContext $analysisContext = null
     ): array {
 
+        PhpAnalysisContext::assertForRuntime($analysisContext);
         $score = new DetectionScore();
         $views = $this->tokenizer->tokenizeForAnalysis($source);
         // Tokencontext sluit afzonderlijke niet-functienamen uit; de
         // regex-naamgrenzen sluiten variabele en gedeeltelijke namen uit.
         $code = $views['analysis_code'];
+        $binaryEvidence = null;
         $binaryQuality = null;
         if (($analysisContext?->calibrateBinaryMarker ?? false)
-            && PhpBinaryMarker::imageSignature(substr($source, 0, 12)) !== null) {
-            $binaryQuality = PhpBinaryMarker::quality($source);
+            && PhpBinaryMarker::formatSignature(substr($source, 0, 16)) !== null) {
+            $binaryEvidence = PhpBinaryMarker::structuredEvidence($source);
+            $binaryQuality = $binaryEvidence['quality'];
         }
-        $ambiguousBinary = $binaryQuality === 'ambiguous';
+        $ambiguousBinary = $binaryQuality === 'ambiguous'
+            && ($binaryEvidence['structure'] ?? null) === 'bounded-structure';
 
         if ($views['has_unparsed_short_tag']) {
             $score->add(
                 $ambiguousBinary ? 10 : 35,
                 $ambiguousBinary
-                    ? 'Onbevestigde korte PHP-tag in binaire beeldgegevens; handmatige controle nodig'
+                    ? 'Onbevestigde korte PHP-tag in begrensde binaire gegevens; handmatige controle nodig'
                     : 'Mogelijke korte PHP-openingstag buiten de geanalyseerde PHP-code; handmatige controle nodig'
             );
         }
@@ -188,6 +193,10 @@ final class PhpPatternAnalyzer
                 ];
                 if ($analysisContext?->calibrateBinaryMarker ?? false) {
                     $result['binary_marker_quality'] = $binaryQuality;
+                    $result['binary_structure'] = $binaryEvidence['structure'] ?? null;
+                    $result['binary_format'] = $binaryEvidence['format'] ?? null;
+                    $result['binary_marker_offset'] = $binaryEvidence['offset'] ?? null;
+                    $result['binary_marker_region'] = $binaryEvidence['region'] ?? null;
                 }
                 return $result;
 
@@ -548,7 +557,7 @@ final class PhpPatternAnalyzer
                 $containsInput ? 100 : ($ambiguousBinary ? 10 : 45),
                 $containsInput
                     ? 'Backtick-uitvoering bevat gebruikersinvoer'
-                    : ($ambiguousBinary ? 'Onbevestigde backtick in binaire beeldgegevens'
+                    : ($ambiguousBinary ? 'Onbevestigde backtick in begrensde binaire gegevens'
                         : 'PHP-backtick-uitvoering aangetroffen')
             );
         }
@@ -1266,20 +1275,8 @@ final class PhpPatternAnalyzer
             );
         }
 
-        /*
-        * Bekende malware-IOC's uit het eerdere WordPress-incident.
-        */
-        if (
-            $includeHistoricalHklIocs
-            && $this->checkedMatch(
-                '/pemudaterang\.site|\/slogc2\/?/i',
-                $views['original']
-            ) === 1
-        ) {
-            $score->add(
-                180,
-                'Bekende IOC pemudaterang.site/slogc2 aangetroffen (tekstueel signaal)'
-            );
+        if ($includeHistoricalHklIocs && HklInternalProfile::matchesHistoricalContent($views['original'])) {
+            $score->add(180, HklInternalProfile::historicalLabel());
         }
 
         /*

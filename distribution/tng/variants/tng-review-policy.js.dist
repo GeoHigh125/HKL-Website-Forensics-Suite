@@ -1,0 +1,3 @@
+'use strict';
+// Standard distribution: review only reports from the isolated standard edition.
+module.exports=Object.freeze({standardOnly:true});

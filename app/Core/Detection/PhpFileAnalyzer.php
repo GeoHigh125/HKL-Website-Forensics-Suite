@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace HKL\Forensics\Core\Detection;
 
+use HKL\Forensics\Core\Distribution\TNGDistributionPolicy;
+use HKL\Forensics\Internal\HklInternalProfile;
 use Throwable;
 
 /**
@@ -34,10 +36,12 @@ final class PhpFileAnalyzer
         ?PhpAnalysisContext $analysisContext = null
     ): array
     {
+        PhpAnalysisContext::assertForRuntime($analysisContext);
         if ($absolutePath === '') {
             return $this->incomplete($absolutePath, 'unreadable', null, $analysisContext);
         }
 
+        TNGDistributionPolicy::requireLocalSource($absolutePath);
         clearstatcache(true, $absolutePath);
         if (!is_file($absolutePath) || !is_readable($absolutePath)) {
             return $this->incomplete($absolutePath, 'unreadable', null, $analysisContext);
@@ -346,8 +350,8 @@ final class PhpFileAnalyzer
                 $total += strlen($part);
                 $window = $tail . $part;
 
-                if ($includeHistoricalHklIocs && preg_match('/pemudaterang\.site|\/slogc2\/?/i', $window) === 1) {
-                    $indicators['ioc'] = 'Bekende HKL-malware-IOC aangetroffen in beperkte tekstcontrole';
+                if ($includeHistoricalHklIocs && HklInternalProfile::matchesHistoricalContent($window, false)) {
+                    $indicators['ioc'] = HklInternalProfile::fallbackLabel();
                 }
 
                 if (preg_match(

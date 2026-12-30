@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace HKL\Forensics\Modules\TNG;
 
+use HKL\Forensics\Core\Distribution\TNGDistributionPolicy;
 use HKL\Forensics\Core\PathGuard;
 use RuntimeException;
 use Throwable;
@@ -20,6 +21,7 @@ final class BatchTNGRiskScanner
     public const FINDINGS = 'findings.jsonl';
     public const SUMMARY = 'risk-summary.json';
     private const SCHEMA = 'tng-risk-checkpoint-v1';
+    private const DETECTION_REVISION = 'binary-context-4b';
     private const SEVERITIES = ['critical', 'high', 'medium', 'low'];
     private const MAX_BATCH = 250;
     private const TARGET_BATCH_SECONDS = 5.0;
@@ -178,6 +180,104 @@ final class BatchTNGRiskScanner
         });
     }
 
+    /**
+     * Reference for an optional local binary-review import. Never repairs a
+     * report, executes a tool, reads source files or accepts imported paths.
+     */
+    public function reviewReference(string $scanId, string $storagePath): array
+    {
+        $directory = TNGScanStorage::scanDirectory($scanId, $storagePath);
+        return TNGScanStorage::locked($directory, function () use ($directory, $scanId, $storagePath): array {
+            $manifest = $this->manifest($directory, $scanId, $storagePath);
+            $progress = $this->readProgress($directory, $manifest);
+            if ($progress['status'] !== 'completed' || ($progress['phase'] ?? null) !== 'completed'
+                || ($progress['version'] ?? null) !== ($manifest['version'] ?? null)) {
+                throw new RuntimeException('Voltooi de risicoanalyse vóór de aanvullende controle.');
+            }
+            if ($progress['findings'] > 10000 || $progress['findings_bytes'] > 32 * 1024 * 1024
+                || $manifest['inventory_bytes'] > 32 * 1024 * 1024) {
+                throw new RuntimeException('Aanvullend dashboardrapport overschrijdt de importlimiet.');
+            }
+            $inventory = $this->openInventory($directory, $manifest);
+            fclose($inventory);
+            $path = TNGScanStorage::file($directory, self::FINDINGS);
+            $handle = @fopen($path, 'rb');
+            if ($handle === false) {
+                throw new RuntimeException('Bevindingenbestand is niet leesbaar.');
+            }
+            $raw = hash_init('sha256');
+            $rows = hash_init('sha256');
+            $seen = array_fill_keys(self::SEVERITIES, 0);
+            $paths = [];
+            $bytes = 0;
+            // Keep the cross-language projection exact for the report's
+            // safe integer values, without inventing missing scores.
+            $number = static function (mixed $value): ?int {
+                return (is_int($value) || (is_float($value) && floor($value) === $value))
+                    && $value >= 0 && $value <= 9007199254740991 ? (int) $value : null;
+            };
+            try {
+                $before = fstat($handle);
+                if ($before === false || $before['size'] !== $progress['findings_bytes']) {
+                    throw new RuntimeException('Rapportlengte wijkt af; geen reparatie uitgevoerd.');
+                }
+                while (($line = fgets($handle, TNGScanStorage::MAX_FINDING_LINE + 1)) !== false) {
+                    $bytes += strlen($line);
+                    if ($bytes > $progress['findings_bytes'] || !str_ends_with($line, "\n")
+                        || strlen($line) > TNGScanStorage::MAX_FINDING_LINE) {
+                        throw new RuntimeException('Onvolledig of gewijzigd rapport.');
+                    }
+                    $row = json_decode($line, true, 64, JSON_THROW_ON_ERROR);
+                    $relative = $row['path'] ?? null;
+                    $level = $row['severity'] ?? null;
+                    if (!is_string($relative) || $relative === '' || strlen($relative) > 16384
+                        || isset($paths[$relative]) || !is_string($level) || !array_key_exists($level, $seen)
+                        || count($paths) >= $progress['findings']) {
+                        throw new RuntimeException('Ongeldig of dubbel rapportrecord.');
+                    }
+                    $paths[$relative] = true;
+                    ++$seen[$level];
+                    hash_update($raw, $line);
+                    hash_update($rows, json_encode([$relative, $level, $number($row['score'] ?? null),
+                        $number($row['confidence'] ?? null)], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES
+                        | JSON_UNESCAPED_LINE_TERMINATORS | JSON_THROW_ON_ERROR) . "\n");
+                }
+                $after = fstat($handle);
+                if (!feof($handle) || $after === false || $bytes !== $progress['findings_bytes']
+                    || ($before['size'] !== $after['size'] || $before['ino'] !== $after['ino']
+                        || $before['dev'] !== $after['dev'] || $before['mtime'] !== $after['mtime']
+                        || $before['ctime'] !== $after['ctime']) || count($paths) !== $progress['findings']) {
+                    throw new RuntimeException('Rapport gewijzigd tijdens controle.');
+                }
+                // Check the physical identity again, including a replacement of the
+                // path, without touching or recovering the committed report.
+                $digest = hash_final($raw);
+                clearstatcache(true, $path);
+                $current = @stat(TNGScanStorage::file($directory, self::FINDINGS));
+                if ($current === false || $after['size'] !== $current['size']
+                    || $after['dev'] !== $current['dev'] || $after['ino'] !== $current['ino']
+                    || $after['mtime'] !== $current['mtime'] || $after['ctime'] !== $current['ctime']) {
+                    throw new RuntimeException('Rapport gewijzigd tijdens controle.');
+                }
+            } finally {
+                fclose($handle);
+            }
+            foreach ($seen as $level => $count) {
+                if ($progress[$level] !== $count) {
+                    throw new RuntimeException('Rapport wijkt af van de risicotelling.');
+                }
+            }
+            return [
+                'schema' => 'hkl-tng-review-reference-v1', 'scan_id' => $scanId,
+                'scan_version' => $manifest['version'] ?? null,
+                'detection_revision' => $progress['detection_revision'] ?? null,
+                'findings_sha256' => $digest, 'inventory_sha256' => $manifest['inventory_sha256'],
+                'rows_sha256' => hash_final($rows), 'original_findings' => $progress['findings'],
+                'original_tally' => $seen,
+            ];
+        });
+    }
+
     /** Bounded severity-ordered report page; complete output remains on disk. */
     public function findingsPage(string $scanId, string $storagePath, ?string $severity = null,
         int $limit = 100, int $offset = 0): array
@@ -267,6 +367,8 @@ final class BatchTNGRiskScanner
             || ($inventoryProgress['processed_files'] ?? null) !== $manifest['total_files']) {
             throw new RuntimeException('Geen afgeronde, geldige TNG-pad-inventaris voor dit scan-ID.');
         }
+        TNGDistributionPolicy::requireManifest($manifest);
+        TNGDistributionPolicy::requireLocalSource($manifest['root_path']);
         // Historical reports remain readable when the backup disk is offline.
         TNGScanStorage::requireSeparateSource($manifest['root_path'], PathGuard::requireReadableDirectory($storagePath));
         foreach (['listed_files', 'unreadable_files', 'skipped_links_or_aliases', 'skipped_directories', 'skipped_entries'] as $field) {
@@ -340,6 +442,7 @@ final class BatchTNGRiskScanner
     {
         $progress = [
             'schema' => self::SCHEMA, 'scan_id' => $manifest['scan_id'], 'platform' => 'TNG',
+            'detection_revision' => self::DETECTION_REVISION,
             'version' => $manifest['version'] ?? null, 'map_profile' => $manifest['map_profile'],
             'include_hkl_iocs' => $manifest['include_hkl_iocs'], 'inventory_sha256' => $manifest['inventory_sha256'],
             'status' => 'pending', 'phase' => 'risk-analysis', 'total_records' => $manifest['total_files'],
@@ -349,6 +452,9 @@ final class BatchTNGRiskScanner
             'php_modes' => [], 'by_category' => [], 'marker_contexts' => [], 'binary_marker_quality' => [],
             'inventory_coverage' => $manifest['inventory_coverage'],
         ];
+        if (TNGDistributionPolicy::STANDARD_ONLY) {
+            $progress['distribution_policy'] = TNGDistributionPolicy::SCAN_POLICY;
+        }
         foreach (self::counterNames() as $key) {
             $progress[$key] = 0;
         }
@@ -367,6 +473,7 @@ final class BatchTNGRiskScanner
     private function readProgress(string $directory, array $manifest): array
     {
         $p = TNGScanStorage::readJson($directory, self::PROGRESS);
+        TNGDistributionPolicy::requireManifest($p);
         if (($p['schema'] ?? null) !== self::SCHEMA || ($p['scan_id'] ?? null) !== $manifest['scan_id']
             || ($p['platform'] ?? null) !== 'TNG' || ($p['inventory_sha256'] ?? null) !== $manifest['inventory_sha256']
             || ($p['total_records'] ?? null) !== $manifest['total_files'] || ($p['map_profile'] ?? null) !== $manifest['map_profile']
@@ -374,6 +481,9 @@ final class BatchTNGRiskScanner
             || ($p['inventory_coverage'] ?? null) !== $manifest['inventory_coverage']
             || !in_array($p['status'] ?? null, ['pending', 'running', 'completed'], true)) {
             throw new RuntimeException('Risicocheckpoint behoort niet bij deze TNG-inventaris.');
+        }
+        if ($p['status'] !== 'completed' && ($p['detection_revision'] ?? null) !== self::DETECTION_REVISION) {
+            throw new RuntimeException('Detectieversie van dit onafgeronde rapport wijkt af. Start een nieuwe scan; bestaande gegevens blijven behouden.');
         }
         foreach ([...self::counterNames(), 'inventory_offset', 'findings_bytes'] as $key) {
             if (!is_int($p[$key] ?? null) || $p[$key] < 0) {
@@ -527,6 +637,9 @@ final class BatchTNGRiskScanner
         $summary['limitations'] = ['Lokale statische PHP-analyse, geen database-, server-, shell- of archiefanalyse.',
             'Grotere niet-PHP-bestanden worden steekproefsgewijs onderzocht.',
             'De padinventaris bevat geen bronbestand-hashes en vereist een stabiele lokale kopie.'];
+        if (in_array($summary['detection_revision'] ?? null, [self::DETECTION_REVISION, 'binary-precision-4a'], true)) {
+            $summary['limitations'][] = 'Binaire context is een begrensde structuurcontrole; geen volledige decoder, PDF-analyse of schoonverklaring.';
+        }
         TNGScanStorage::writeJson($directory, self::SUMMARY, $summary);
     }
 }

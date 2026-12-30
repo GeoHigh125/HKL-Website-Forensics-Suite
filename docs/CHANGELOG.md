@@ -192,5 +192,34 @@ Deze metingen zijn niet gelijk aan een zuivere CPU-benchmark, en gelijkblijvende
 ### Eindvalidatie
 
 - Centrale, lokale regressiecontrole met 13 PHP-suites, 3 JavaScript-suites en syntaxcontroles (zonder scanpad).
-- Technische TNG-documentatie, testverslag en gecontroleerde Git-cycle. De gezamenlijke eindregressie en Git-publicatie worden op de ontwikkelcomputer uitgevoerd en pas na terugmelding bevestigd.
+- Technische TNG-documentatie, testverslag en gecontroleerde Git-cycle.
+- Windows/Herd-compatibiliteit van de centrale runner via de optionele omgevingsvariabele `HKL_PHP_BINARY`, zonder een shell of aanpassing aan PHP/Herd.
+- Eindregressie bevestigd door de beheerder op Windows (PHP 8.4.27, Node.js 26.4.0): 54/54 syntaxcontroles, 470/476 regressietests geslaagd, 6 overgeslagen en 0 mislukt. Alle 14 testgroepen voldeden aan de runnercriteria.
+- Git-opslagcontrole bevestigd: het voorbeeldscanpad wordt genegeerd; onder de gecontroleerde opslagmappen worden uitsluitend vier .gitkeep-bestanden gevolgd. De specifieke SKIP-redenen en de staged wijzigingen worden vóór commit/push beoordeeld.
 - Geen nieuwe detectieregels, scorewijzigingen of releaseversienummer in bestand 7. Zie [testverslag](TESTVERSLAG_COMMIT_0003d.md) en [eindvalidatie](FINAL_VALIDATION_0003d.md).
+
+## Commit 0003e — TNG Scanner Distribution
+
+Privé-kandidaat: **0.1.0-dev.4e.1**. Openbare vrijgave geblokkeerd.
+De gecombineerde Windows-eindvalidatie en schone kandidaat zijn
+technisch gevalideerd. De lokale Git-cycle staat nog open.
+
+### Nieuw
+
+- Standaard TNG-policy in browser, CLI, werkers, checkpoints en aanvullende diagnose; intern HKL-profiel blijft in de suite.
+- Zelfstandig lokaal dashboard met Nederlands/English, Windows-starter en preflight.
+- Schone candidate builder vanuit 40 vastgelegde bronbestanden, 21 lokale PHP-classes, 46 bestanden inclusief manifest en SHA-256-controle.
+- Begrensde binaire structuur- en markercontext; geen algemene uitzondering voor afbeeldingen of PDF.
+- Optionele binaire verificatie en handmatige reviewprioriteit naast oorspronkelijke bevindingen.
+- Gedeelde importcomponent met scan-ID, originele recordprojectie en rapport-/inventarishash.
+- Rechtstreekse UTF-8-export zonder PowerShell-tekstpipeline, gerichte foutmeldingen en limieten.
+- Gezamenlijke eindvalidatie met actuele testgroepen en echte schone HTTP-testkandidaat, read-only Git-scopecontrole en NL/EN handleidingen.
+
+### Validatie en grenzen
+
+- Windows-eindvalidatie na Bestand 5a: 89/89 syntaxcontroles, 720/729 regressies geslaagd, 9 OS-afhankelijke skips, 0 mislukt. Vier eerdere Git-fixturefouten opgelost; finale Git-fixtures 11/11.
+- Schone kandidaat bevestigd: 40 vastgelegde bronnen, 46 exacte bestanden (44 payload), PHP 8.4.27 en geslaagde Standard TNG-preflight zonder serverstart.
+- Praktijk 4e.1: 105/105 geselecteerde binaire bestanden, geen onvolledige verificaties; 158 oorspronkelijke bevindingen behouden. Controleprioriteit: 85 prioriteit, 10 context, 63 regulier.
+- Een ander scan-ID werd correct geweigerd; het juiste rapport daarna ingelezen. Geen automatische verwijdering, verlaging of malwarevrijverklaring.
+- Er zijn geen externe Composer-pakketten toegevoegd. Node.js is optioneel voor de zelfstandige basisscanner, nodig voor diagnostiek en ontwikkeling.
+- Licentie blijft onbevestigd; geen publieke distributie, publicatierecht of release-tag verleend.

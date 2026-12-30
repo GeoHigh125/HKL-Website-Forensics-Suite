@@ -144,3 +144,20 @@ tr:last-child td { border-bottom: 0; }
 @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { scroll-behavior: auto !important; }
 }
+
+/* Optional binary evidence panel: do not alter the original risk table. */
+#binary-review-section input[type="file"] {
+    max-width: 100%;
+    min-width: 0;
+    width: auto;
+}
+#binary-review-section .table-wrap {
+    margin-top: 1rem;
+    margin-bottom: 1rem;
+}
+#binary-review-section .findings-table td p {
+    margin: 0 0 .4rem;
+}
+#binary-review-section .findings-table td small {
+    display: block;
+}

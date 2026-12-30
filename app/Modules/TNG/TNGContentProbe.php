@@ -16,7 +16,7 @@ final class TNGContentProbe
     public const MAX_FULL_BYTES = 65536;
     public const SAMPLE_BYTES = 32768;
 
-    /** @return array{status:string,bytes:int,php_marker:bool,marker_quality:string,image_signature:?string,shebang:bool,reason_code:?string} */
+    /** @return array{status:string,bytes:int,php_marker:bool,marker_quality:string,image_signature:?string,binary_format:?string,shebang:bool,reason_code:?string} */
     public function inspect(string $absolutePath): array
     {
         if (!is_file($absolutePath) || !is_readable($absolutePath)) {
@@ -58,6 +58,7 @@ final class TNGContentProbe
 
             // Do not concatenate separate samples: this could create a false marker.
             $imageSignature = PhpBinaryMarker::imageSignature($prefix);
+            $binaryFormat = PhpBinaryMarker::formatSignature($prefix);
             try {
                 $phpPrefix = PhpBinaryMarker::quality($prefix);
                 $phpSuffix = PhpBinaryMarker::quality($suffix);
@@ -77,6 +78,7 @@ final class TNGContentProbe
                 'php_marker' => $quality !== 'none',
                 'marker_quality' => $quality,
                 'image_signature' => $imageSignature,
+                'binary_format' => $binaryFormat,
                 'shebang' => $shebang === 1,
                 'reason_code' => null,
             ];
@@ -107,6 +109,7 @@ final class TNGContentProbe
             'php_marker' => false,
             'marker_quality' => 'unknown',
             'image_signature' => null,
+            'binary_format' => null,
             'shebang' => false,
             'reason_code' => $reason,
         ];

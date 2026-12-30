@@ -1,0 +1,6 @@
+/* Small standalone additions; the main visual system is the suite's shared CSS. */
+.standalone-header { display: flex; align-items: center; justify-content: space-between; gap: 20px; flex-wrap: wrap; }
+#language-form { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+#language-form label { margin: 0; color: white; }
+#language-form select { min-width: 120px; }
+.path-help { margin-top: 6px; }
