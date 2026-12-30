@@ -9,6 +9,14 @@ use RuntimeException;
 
 final class MetadataEngine
 {
+    private ?\finfo $mimeDetector = null;
+    private bool $mimeDetectorInitialized = false;
+
+    // The optional legacy route is for regression comparisons only.
+    public function __construct(private readonly bool $reuseMimeDetector = true)
+    {
+    }
+
     /**
      * Leest metadata van een bestand.
      *
@@ -75,16 +83,37 @@ final class MetadataEngine
 
     private function mimeType(string $filename): string
     {
-        if (function_exists('mime_content_type')) {
+        if (!function_exists('mime_content_type')) {
+            return 'unknown';
+        }
 
-            $mime = @mime_content_type($filename);
-
-            if ($mime !== false) {
-                return $mime;
+        // Reuse the magic database for this engine instance, never cache a
+        // file's MIME result. Every file still gets content-based detection.
+        if ($this->reuseMimeDetector && !$this->mimeDetectorInitialized) {
+            $this->mimeDetectorInitialized = true;
+            if (class_exists(\finfo::class)) {
+                try {
+                    $this->mimeDetector = new \finfo(FILEINFO_MIME_TYPE);
+                } catch (\Throwable) {
+                    $this->mimeDetector = null;
+                }
             }
         }
 
-        return 'unknown';
+        if ($this->mimeDetector !== null) {
+            try {
+                $mime = @$this->mimeDetector->file($filename);
+                if (is_string($mime)) {
+                    return $mime;
+                }
+            } catch (\Throwable) {
+                // Keep the original route if Fileinfo cannot inspect a file.
+            }
+        }
+
+        $mime = @mime_content_type($filename);
+
+        return $mime !== false ? $mime : 'unknown';
     }
 
     private function formatDate(?int $timestamp): ?string

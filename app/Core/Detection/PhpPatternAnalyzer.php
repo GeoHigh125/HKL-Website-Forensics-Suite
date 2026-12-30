@@ -37,7 +37,8 @@ final class PhpPatternAnalyzer
      */
     public function analyse(
         string $relativePath,
-        string $source
+        string $source,
+        ?PhpAnalysisContext $analysisContext = null
     ): array {
 
         $score = new DetectionScore();
@@ -45,11 +46,19 @@ final class PhpPatternAnalyzer
         // Tokencontext sluit afzonderlijke niet-functienamen uit; de
         // regex-naamgrenzen sluiten variabele en gedeeltelijke namen uit.
         $code = $views['analysis_code'];
+        $binaryQuality = null;
+        if (($analysisContext?->calibrateBinaryMarker ?? false)
+            && PhpBinaryMarker::imageSignature(substr($source, 0, 12)) !== null) {
+            $binaryQuality = PhpBinaryMarker::quality($source);
+        }
+        $ambiguousBinary = $binaryQuality === 'ambiguous';
 
         if ($views['has_unparsed_short_tag']) {
             $score->add(
-                35,
-                'Mogelijke korte PHP-openingstag buiten de geanalyseerde PHP-code; handmatige controle nodig'
+                $ambiguousBinary ? 10 : 35,
+                $ambiguousBinary
+                    ? 'Onbevestigde korte PHP-tag in binaire beeldgegevens; handmatige controle nodig'
+                    : 'Mogelijke korte PHP-openingstag buiten de geanalyseerde PHP-code; handmatige controle nodig'
             );
         }
 
@@ -71,7 +80,8 @@ final class PhpPatternAnalyzer
 
         $this->detectCommandExecution(
             $code,
-            $score
+            $score,
+            $ambiguousBinary
         );
 
         $this->detectEncodingFunctions(
@@ -89,7 +99,9 @@ final class PhpPatternAnalyzer
         $this->detectDangerousCombinations(
             $code,
             $score,
-            $views
+            $views,
+            $analysisContext?->includeHistoricalHklIocs ?? true,
+            ($analysisContext?->calibrateUpload ?? false) && !$analysisContext->riskLocation
         );
 
         /*
@@ -98,11 +110,11 @@ final class PhpPatternAnalyzer
         |----------------------------------------------------------
         */
 
-        $isRiskLocation = $this->context
-            ->isRiskLocation($relativePath);
+        $isRiskLocation = $analysisContext?->riskLocation
+            ?? $this->context->isRiskLocation($relativePath);
 
-        $reduction = $this->context
-            ->pathScoreReduction($relativePath);
+        $reduction = $analysisContext?->pathReduction
+            ?? $this->context->pathScoreReduction($relativePath);
 
         /*
         * Een risicolocatie is een aanvullende indicator,
@@ -150,7 +162,7 @@ final class PhpPatternAnalyzer
 
         $score->clamp();
 
-                return [
+                $result = [
 
                     'score'
                         => $score->score(),
@@ -174,6 +186,10 @@ final class PhpPatternAnalyzer
                         => $score->adjustments(),
 
                 ];
+                if ($analysisContext?->calibrateBinaryMarker ?? false) {
+                    $result['binary_marker_quality'] = $binaryQuality;
+                }
+                return $result;
 
     }
 
@@ -512,7 +528,8 @@ final class PhpPatternAnalyzer
 
     private function detectCommandExecution(
     string $source,
-    DetectionScore $score
+    DetectionScore $score,
+    bool $ambiguousBinary = false
     ): void {
 
         // Backticks zijn in PHP een uitvoerconstructie. De analyseweergave
@@ -528,10 +545,11 @@ final class PhpPatternAnalyzer
             }
 
             $score->add(
-                $containsInput ? 100 : 45,
+                $containsInput ? 100 : ($ambiguousBinary ? 10 : 45),
                 $containsInput
                     ? 'Backtick-uitvoering bevat gebruikersinvoer'
-                    : 'PHP-backtick-uitvoering aangetroffen'
+                    : ($ambiguousBinary ? 'Onbevestigde backtick in binaire beeldgegevens'
+                        : 'PHP-backtick-uitvoering aangetroffen')
             );
         }
 
@@ -1004,9 +1022,11 @@ final class PhpPatternAnalyzer
     }
 
     private function detectDangerousCombinations(
-    string $source,
-    DetectionScore $score,
-    array $views
+        string $source,
+        DetectionScore $score,
+        array $views,
+        bool $includeHistoricalHklIocs,
+        bool $calibrateUpload
     ): void {
 
        /*
@@ -1089,9 +1109,13 @@ final class PhpPatternAnalyzer
                 $views
             )
         ) {
+            $unresolvedCooccurrence = $calibrateUpload
+                && !PhpUploadEvidence::hasCorrelatedDestination($views);
             $score->add(
-                80,
-                'Uploadfunctionaliteit gecombineerd met uitvoerbare PHP-extensie'
+                $unresolvedCooccurrence ? 60 : 80,
+                $unresolvedCooccurrence
+                    ? 'Uploadfunctie en uitvoerbare extensietekst aanwezig; doelpadrelatie niet vastgesteld'
+                    : 'Uploadfunctionaliteit gecombineerd met uitvoerbare PHP-extensie'
             );
         }
 
@@ -1246,7 +1270,8 @@ final class PhpPatternAnalyzer
         * Bekende malware-IOC's uit het eerdere WordPress-incident.
         */
         if (
-            $this->checkedMatch(
+            $includeHistoricalHklIocs
+            && $this->checkedMatch(
                 '/pemudaterang\.site|\/slogc2\/?/i',
                 $views['original']
             ) === 1

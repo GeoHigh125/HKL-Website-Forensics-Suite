@@ -160,3 +160,37 @@ De laatste JSONL-uitvoer en samenvatting bevestigen 26 unieke paden, nul mislukt
 
 Het aantal meldingen is met 85,7% afgenomen ten opzichte van de referentiemeting van deze fase. Dit is geen gemeten detectiegraad of bewijs van een schone website. Alle resterende rapportregels zijn voorlopig getrieerd; de bronintegriteit blijft open. De nieuwe codefase is lokaal functioneel gevalideerd; de Git-publicatie wordt door de beheerder uitgevoerd.
 
+
+
+## Commit 0003d — TNG Scanner Foundation (30 december 2026)
+
+### Nieuwe TNG-module
+
+- TNG Detector en veilige statische versiedetectie zonder configuratiebestanden uit te voeren.
+- Directoryclassificatie met standaard- en optioneel HKL-mapprofiel; historische HKL-incidentindicatoren zijn een afzonderlijke keuze.
+- TNG-specifieke metadata-, opslaglocatie- en bestandsindicatoren.
+- Integratie van de generieke Precision Detection Engine met expliciete platformcontext, inclusief worker, geheugenbegrenzing en begrensde probes van niet-PHP-bestanden.
+- Kalibratie van bron- en opslagcontext, uploadindicatoren en PHP-markers onder andere extensies.
+- Batchscanner, lokale padinventaris, checkpoints, CLI, rapportopslag en dekkingsstatistieken.
+- TNG-dashboard met start, pauze/hervat, openen van opgeslagen rapporten, ernstfilter en serverpaginering.
+
+### Gedeelde onderdelen en prestatieverbetering
+
+- Hergebruik van Fileinfo binnen MediaWiki, adaptieve inventarisbatches en gereduceerde browserwachttijd. De volledige SHA-256 per succesvol verwerkt inventarisrecord blijft behouden.
+- Read-only prestatie-CLI voor analyse en vergelijking van opgeslagen rapporten, inclusief integriteits- en tellingchecks.
+- Gemeenschappelijke navigatie, stylesheet, voortgang, risicokaarten, rapportpresentatie en ernstfilters voor MediaWiki en TNG.
+- MediaWiki toont 25 bevindingen per pagina uit het bestaande volledige API-antwoord. TNG behoudt serverpaginering. Mislukte rapportaanvragen worden niet als lege succesvolle rapporten gepresenteerd.
+
+### Praktijktests en prestaties
+
+- MediaWiki: 46.044 records, 26 bevindingen (1 kritiek, 1 hoog, 3 middel, 21 laag). Inventarischeckpointduur 415 naar 50 seconden; risicoanalyse 38 seconden in beide gemeten runs. Alle 11 toepasselijke vergelijkingschecks geslaagd, inclusief identieke records, SHA-256 en bevindingen.
+- TNG 15.0.4: 9.847 records, 158 bevindingen (0 kritiek, 5 hoog, 15 middel, 138 laag), 1.199 afgeronde PHP-kandidaten, 0 onvolledige PHP-analyses, 1.930 steekproeven, beperkte analysedekking. Bij hetzelfde HKL-mapprofiel en incidentindicatoren uit: 12 naar 7 seconden inventarischeckpointduur, 148 naar 18 seconden risicocheckpointduur. Alle 9 toepasselijke vergelijkingschecks geslaagd; 2 hashchecks niet van toepassing.
+- Beide vernieuwde dashboards lokaal functioneel getest door de beheerder; 32/32 JavaScript-regressietests geslaagd.
+
+Deze metingen zijn niet gelijk aan een zuivere CPU-benchmark, en gelijkblijvende bevindingen bewijzen geen malwarevrijheid. De TNG-praktijkbron was een oude lokale kopie, niet de actuele live installatie.
+
+### Eindvalidatie
+
+- Centrale, lokale regressiecontrole met 13 PHP-suites, 3 JavaScript-suites en syntaxcontroles (zonder scanpad).
+- Technische TNG-documentatie, testverslag en gecontroleerde Git-cycle. De gezamenlijke eindregressie en Git-publicatie worden op de ontwikkelcomputer uitgevoerd en pas na terugmelding bevestigd.
+- Geen nieuwe detectieregels, scorewijzigingen of releaseversienummer in bestand 7. Zie [testverslag](TESTVERSLAG_COMMIT_0003d.md) en [eindvalidatie](FINAL_VALIDATION_0003d.md).

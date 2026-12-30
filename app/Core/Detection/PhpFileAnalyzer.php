@@ -28,24 +28,28 @@ final class PhpFileAnalyzer
      * status=incomplete: reason_code en beperkte tekstcontrole,
      * nooit een kunstmatige score nul of een stilzwijgende goedkeuring.
      */
-    public function analyse(string $absolutePath, string $relativePath): array
+    public function analyse(
+        string $absolutePath,
+        string $relativePath,
+        ?PhpAnalysisContext $analysisContext = null
+    ): array
     {
         if ($absolutePath === '') {
-            return $this->incomplete($absolutePath, 'unreadable', null);
+            return $this->incomplete($absolutePath, 'unreadable', null, $analysisContext);
         }
 
         clearstatcache(true, $absolutePath);
         if (!is_file($absolutePath) || !is_readable($absolutePath)) {
-            return $this->incomplete($absolutePath, 'unreadable', null);
+            return $this->incomplete($absolutePath, 'unreadable', null, $analysisContext);
         }
 
         $bytes = @filesize($absolutePath);
         if ($bytes === false || $bytes < 0) {
-            return $this->incomplete($absolutePath, 'unknown-size', null);
+            return $this->incomplete($absolutePath, 'unknown-size', null, $analysisContext);
         }
 
         if ($bytes > PhpAnalysisLimits::MAX_SOURCE_BYTES) {
-            return $this->incomplete($absolutePath, 'size-limit', $bytes);
+            return $this->incomplete($absolutePath, 'size-limit', $bytes, $analysisContext);
         }
 
         if (PhpAnalysisLimits::canAnalyseInProcess($bytes)) {
@@ -54,12 +58,12 @@ final class PhpFileAnalyzer
                 $source = PhpAnalysisLimits::readSource($absolutePath, $bytes);
                 if (strlen($source) !== $bytes) {
                     unset($source);
-                    return $this->incomplete($absolutePath, 'read-failed', $bytes);
+                    return $this->incomplete($absolutePath, 'read-failed', $bytes, $analysisContext);
                 }
 
                 // Herbereken het budget wanneer de bron al in het geheugen zit.
                 if (PhpAnalysisLimits::canAnalyseInProcess(strlen($source))) {
-                    $analysis = $this->analyzer->analyse($relativePath, $source);
+                    $analysis = $this->analyzer->analyse($relativePath, $source, $analysisContext);
                     unset($source);
                     return [
                         'status' => 'complete',
@@ -76,16 +80,16 @@ final class PhpFileAnalyzer
                 // Een gewone uitzondering is geen bewijs dat een bestand schoon
                 // is. Probeer desgewenst de afzonderlijke analyseworker.
                 if (!$this->canStartWorker()) {
-                    return $this->incomplete($absolutePath, 'analysis-error', $bytes);
+                    return $this->incomplete($absolutePath, 'analysis-error', $bytes, $analysisContext);
                 }
             }
         }
 
         if (!$this->canStartWorker()) {
-            return $this->incomplete($absolutePath, 'worker-unavailable', $bytes);
+            return $this->incomplete($absolutePath, 'worker-unavailable', $bytes, $analysisContext);
         }
 
-        return $this->runWorker($absolutePath, $relativePath, $bytes);
+        return $this->runWorker($absolutePath, $relativePath, $bytes, $analysisContext);
     }
 
     private function canStartWorker(): bool
@@ -106,7 +110,8 @@ final class PhpFileAnalyzer
     private function runWorker(
         string $absolutePath,
         string $relativePath,
-        int $expectedBytes
+        int $expectedBytes,
+        ?PhpAnalysisContext $analysisContext
     ): array {
         // Tijdelijke uitvoerbestanden in plaats van onbeperkt opgevulde
         // pipes. Dit voorkomt een pipe-deadlock op Windows.
@@ -117,7 +122,7 @@ final class PhpFileAnalyzer
 
         try {
             if ($stdout === false || $stderr === false) {
-                return $this->incomplete($absolutePath, 'worker-output', $expectedBytes);
+                return $this->incomplete($absolutePath, 'worker-output', $expectedBytes, $analysisContext);
             }
 
             // In de lokale browser-API mag een batch meer tijd nodig hebben
@@ -143,6 +148,9 @@ final class PhpFileAnalyzer
                 '-f', __DIR__ . '/PhpAnalysisWorker.php',
                 '--', $absolutePath, $relativePath,
             ];
+            if ($analysisContext !== null) {
+                $command[] = $analysisContext->toWorkerArgument();
+            }
 
             $process = @proc_open(
                 $command,
@@ -154,7 +162,7 @@ final class PhpFileAnalyzer
             );
 
             if (!is_resource($process)) {
-                return $this->incomplete($absolutePath, 'worker-start', $expectedBytes);
+                return $this->incomplete($absolutePath, 'worker-start', $expectedBytes, $analysisContext);
             }
 
             if (isset($pipes[0]) && is_resource($pipes[0])) {
@@ -189,7 +197,7 @@ final class PhpFileAnalyzer
             }
 
             if ($timedOut) {
-                return $this->incomplete($absolutePath, 'worker-timeout', $expectedBytes);
+                return $this->incomplete($absolutePath, 'worker-timeout', $expectedBytes, $analysisContext);
             }
 
             // Uitvoer bevat uitsluitend het normale analyseresultaat (JSON).
@@ -208,12 +216,13 @@ final class PhpFileAnalyzer
                 return $this->incomplete(
                     $absolutePath,
                     $memoryError ? 'worker-memory-limit' : 'worker-failed',
-                    $expectedBytes
+                    $expectedBytes,
+                    $analysisContext
                 );
             }
 
             if (!is_string($errors) || trim($errors) !== '') {
-                return $this->incomplete($absolutePath, 'worker-diagnostic', $expectedBytes);
+                return $this->incomplete($absolutePath, 'worker-diagnostic', $expectedBytes, $analysisContext);
             }
 
             $data = json_decode($output, true, 32, JSON_THROW_ON_ERROR);
@@ -224,7 +233,7 @@ final class PhpFileAnalyzer
                 || !is_array($data['analysis'] ?? null)
                 || !$this->isValidAnalysis($data['analysis'])
             ) {
-                return $this->incomplete($absolutePath, 'worker-result-invalid', $expectedBytes);
+                return $this->incomplete($absolutePath, 'worker-result-invalid', $expectedBytes, $analysisContext);
             }
 
             return [
@@ -234,7 +243,7 @@ final class PhpFileAnalyzer
                 'analysis' => $data['analysis'],
             ];
         } catch (Throwable $exception) {
-            return $this->incomplete($absolutePath, 'worker-error', $expectedBytes);
+            return $this->incomplete($absolutePath, 'worker-error', $expectedBytes, $analysisContext);
         } finally {
             foreach ($pipes as $pipe) {
                 if (is_resource($pipe)) {
@@ -269,7 +278,12 @@ final class PhpFileAnalyzer
     }
 
     /** @return array<string, mixed> */
-    private function incomplete(string $path, string $reasonCode, ?int $bytes): array
+    private function incomplete(
+        string $path,
+        string $reasonCode,
+        ?int $bytes,
+        ?PhpAnalysisContext $analysisContext
+    ): array
     {
         $reason = match ($reasonCode) {
             'unreadable' => 'PHP-bestand ontbreekt of is niet leesbaar.',
@@ -289,7 +303,7 @@ final class PhpFileAnalyzer
 
         // Beperkte tekstcontrole op bekende IOC's en webshellnamen.
         // Ook als deze niets vindt, blijft de inhoudsanalyse onvolledig.
-        $text = $this->scanTextualIndicators($path);
+        $text = $this->scanTextualIndicators($path, $analysisContext?->includeHistoricalHklIocs ?? true);
 
         return [
             'status' => 'incomplete',
@@ -303,7 +317,7 @@ final class PhpFileAnalyzer
     }
 
     /** @return array{bytes:int,indicators:list<string>} */
-    private function scanTextualIndicators(string $path): array
+    private function scanTextualIndicators(string $path, bool $includeHistoricalHklIocs): array
     {
         $total = 0;
         $indicators = [];
@@ -332,7 +346,7 @@ final class PhpFileAnalyzer
                 $total += strlen($part);
                 $window = $tail . $part;
 
-                if (preg_match('/pemudaterang\.site|\/slogc2\/?/i', $window) === 1) {
+                if ($includeHistoricalHklIocs && preg_match('/pemudaterang\.site|\/slogc2\/?/i', $window) === 1) {
                     $indicators['ioc'] = 'Bekende HKL-malware-IOC aangetroffen in beperkte tekstcontrole';
                 }
 

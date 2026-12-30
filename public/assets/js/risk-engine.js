@@ -47,6 +47,7 @@ class HKLRiskEngine {
 
         if (!response.success) {
 
+            this.running = false;
             this.onError(response.message);
 
             return;
@@ -100,10 +101,13 @@ class HKLRiskEngine {
                     }
                 );
 
-            const findings =
-                Array.isArray(response.findings)
-                    ? response.findings
-                    : [];
+            // A failed report request is not an empty, successful report.
+            if (response.success !== true || !Array.isArray(response.findings)) {
+                this.onError(response.message ?? 'Het eindrapport kon niet worden geladen.');
+                return;
+            }
+
+            const findings = response.findings;
 
             findings.sort(
 
@@ -144,7 +148,7 @@ class HKLRiskEngine {
             );
 
             return;
-                
+
             }
 
             await this.sleep(this.delay);
@@ -201,5 +205,5 @@ class HKLRiskEngine {
 
 }
 
-window.HKLRiskEngine =
-    HKLRiskEngine;
+if (typeof module !== 'undefined' && module.exports) module.exports = HKLRiskEngine;
+else window.HKLRiskEngine = HKLRiskEngine;

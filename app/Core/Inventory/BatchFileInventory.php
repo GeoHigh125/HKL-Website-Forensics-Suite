@@ -19,6 +19,8 @@ final class BatchFileInventory
     private const MANIFEST_FILE = 'manifest.json';
     private const PROGRESS_FILE = 'progress.json';
     private const INVENTORY_FILE = 'inventory.jsonl';
+    // Soft wall-clock target between records; never truncate a hash operation.
+    private const TARGET_BATCH_MS = 4000;
 
     public function __construct(
         private readonly DirectoryClassifier $directoryClassifier =
@@ -32,6 +34,8 @@ final class BatchFileInventory
 
         private readonly HashEngine $hashEngine =
             new HashEngine(),
+
+        private readonly int $targetBatchMs = self::TARGET_BATCH_MS,
     ) {
     }
 
@@ -46,6 +50,7 @@ final class BatchFileInventory
         string $rootPath,
         string $storagePath
     ): array {
+        $initializationStart = hrtime(true);
         $rootPath = $this->requireReadableDirectory($rootPath);
 
         $scanDirectory = $this->createScanDirectory(
@@ -53,7 +58,9 @@ final class BatchFileInventory
             $scanId
         );
 
+        $collectionStart = hrtime(true);
         $files = $this->collectFiles($rootPath);
+        $collectionMs = self::elapsedMs($collectionStart);
 
         $manifest = [
             'scan_id' => $scanId,
@@ -94,11 +101,6 @@ final class BatchFileInventory
             $manifest
         );
 
-        $this->writeJson(
-            $scanDirectory . DIRECTORY_SEPARATOR . self::PROGRESS_FILE,
-            $progress
-        );
-
         $inventoryPath = $scanDirectory
             . DIRECTORY_SEPARATOR
             . self::INVENTORY_FILE;
@@ -108,6 +110,14 @@ final class BatchFileInventory
                 'Het inventarisbestand kon niet worden aangemaakt.'
             );
         }
+
+        $progress['performance'] = self::emptyPerformance(0);
+        $progress['performance']['collection_ms'] = $collectionMs;
+        $progress['performance']['initialize_ms'] = self::elapsedMs($initializationStart);
+        $this->writeJson(
+            $scanDirectory . DIRECTORY_SEPARATOR . self::PROGRESS_FILE,
+            $progress
+        );
 
         return $progress;
     }
@@ -122,6 +132,7 @@ final class BatchFileInventory
         string $storagePath,
         int $batchSize = 100
     ): array {
+        $batchStarted = hrtime(true);
         $batchSize = max(1, min($batchSize, 500));
 
         $scanDirectory = $this->scanDirectory(
@@ -129,13 +140,17 @@ final class BatchFileInventory
             $scanId
         );
 
+        $manifestStarted = hrtime(true);
         $manifest = $this->readJson(
             $scanDirectory . DIRECTORY_SEPARATOR . self::MANIFEST_FILE
         );
+        $manifestMs = self::elapsedMs($manifestStarted);
 
+        $progressStarted = hrtime(true);
         $progress = $this->readJson(
             $scanDirectory . DIRECTORY_SEPARATOR . self::PROGRESS_FILE
         );
+        $progressMs = self::elapsedMs($progressStarted);
 
         if (($progress['status'] ?? null) === 'completed') {
             return $progress;
@@ -161,6 +176,12 @@ final class BatchFileInventory
             $batchSize
         );
 
+        // Older checkpoints have no timings; record only the observed suffix.
+        $performance = $progress['performance'] ?? self::emptyPerformance($startOffset);
+        $performance['manifest_read_ms'] += $manifestMs;
+        $performance['progress_read_ms'] += $progressMs;
+        $batchProcessed = 0;
+
         if (($progress['started_at'] ?? null) === null) {
             $progress['started_at'] = date(DATE_ATOM);
         }
@@ -169,8 +190,11 @@ final class BatchFileInventory
         $progress['phase'] = 'inventory';
 
         foreach ($batchFiles as $relativePath) {
+            if ($batchProcessed > 0 && self::elapsedMs($batchStarted) >= max(0, min(self::TARGET_BATCH_MS, $this->targetBatchMs))) {
+                break;
+            }
             if (!is_string($relativePath)) {
-                continue;
+                throw new RuntimeException('Ongeldig bestandspad in het scanmanifest.');
             }
 
             $absolutePath = $this->joinPath(
@@ -184,12 +208,12 @@ final class BatchFileInventory
                 $record = $this->analyzeFile(
                     (string) $manifest['root_path'],
                     $absolutePath,
-                    $relativePath
+                    $relativePath,
+                    $performance
                 );
 
-                $this->appendInventoryRecord(
-                    $scanDirectory,
-                    $record
+                self::measure($performance, 'inventory_write_ms', fn () =>
+                    $this->appendInventoryRecord($scanDirectory, $record)
                 );
 
                 $this->updateStatistics(
@@ -200,19 +224,22 @@ final class BatchFileInventory
                 $progress['failed_files'] =
                     (int) ($progress['failed_files'] ?? 0) + 1;
 
-                $this->appendInventoryRecord(
-                    $scanDirectory,
-                    [
-                        'relative_path' => $relativePath,
-                        'absolute_path' => $absolutePath,
-                        'status' => 'failed',
-                        'error' => $exception->getMessage(),
-                    ]
+                self::measure($performance, 'inventory_write_ms', fn () =>
+                    $this->appendInventoryRecord(
+                        $scanDirectory,
+                        [
+                            'relative_path' => $relativePath,
+                            'absolute_path' => $absolutePath,
+                            'status' => 'failed',
+                            'error' => $exception->getMessage(),
+                        ]
+                    )
                 );
             }
 
             $progress['processed_files'] =
                 (int) ($progress['processed_files'] ?? 0) + 1;
+            ++$batchProcessed;
         }
 
         $processed = (int) $progress['processed_files'];
@@ -234,12 +261,61 @@ final class BatchFileInventory
             $progress['completed_at'] = date(DATE_ATOM);
         }
 
+        // Save cumulative server timings with the existing progress checkpoint.
+        // The current checkpoint-write and HTTP overhead are measured in the
+        // browser round-trip, not included in the server compute subtotal.
+        $batchMs = self::elapsedMs($batchStarted);
+        $performance['batch_count']++;
+        $performance['last_batch_records'] = $batchProcessed;
+        $performance['last_batch_ms'] = $batchMs;
+        $performance['batch_compute_ms'] += $batchMs;
+        $performance['observed_records'] += $batchProcessed;
+        $performance['peak_memory_bytes'] = max($performance['peak_memory_bytes'], memory_get_peak_usage(true));
+        $progress['performance'] = $performance;
+
         $this->writeJson(
             $scanDirectory . DIRECTORY_SEPARATOR . self::PROGRESS_FILE,
             $progress
         );
 
         return $progress;
+    }
+
+    private static function elapsedMs(int|float $started): float
+    {
+        return max(0.0, (hrtime(true) - $started) / 1000000);
+    }
+
+    private static function emptyPerformance(int $offset): array
+    {
+        return [
+            'schema' => 'hkl-inventory-performance-v1',
+            'observed_from_processed_files' => $offset,
+            'observed_records' => 0,
+            'collection_ms' => null,
+            'initialize_ms' => null,
+            'batch_count' => 0,
+            'manifest_read_ms' => 0.0,
+            'progress_read_ms' => 0.0,
+            'classification_ms' => 0.0,
+            'metadata_ms' => 0.0,
+            'sha256_ms' => 0.0,
+            'inventory_write_ms' => 0.0,
+            'batch_compute_ms' => 0.0,
+            'last_batch_records' => 0,
+            'last_batch_ms' => 0.0,
+            'peak_memory_bytes' => 0,
+        ];
+    }
+
+    private static function measure(array &$performance, string $key, callable $action): mixed
+    {
+        $started = hrtime(true);
+        try {
+            return $action();
+        } finally {
+            $performance[$key] += self::elapsedMs($started);
+        }
     }
 
     /**
@@ -350,27 +426,21 @@ final class BatchFileInventory
     private function analyzeFile(
         string $rootPath,
         string $absolutePath,
-        string $relativePath
+        string $relativePath,
+        array &$performance
     ): array {
-        $directoryInfo = $this->directoryClassifier->classify(
-            $rootPath,
-            dirname($absolutePath)
+        [$directoryInfo, $fileInfo] = self::measure($performance, 'classification_ms', fn () => [
+            $this->directoryClassifier->classify($rootPath, dirname($absolutePath)),
+            $this->fileClassifier->classify($absolutePath),
+        ]);
+
+        $metadata = self::measure($performance, 'metadata_ms', fn () =>
+            $this->metadataEngine->analyze($absolutePath)
         );
 
-        $fileInfo = $this->fileClassifier->classify(
-            $absolutePath
-        );
-
-        $metadata = $this->metadataEngine->analyze(
-            $absolutePath
-        );
-
-        /*
-         * Voor de normale inventarisatiescan berekenen we alleen SHA-256.
-         * SHA-1 en MD5 worden later onderdeel van de uitgebreide modus.
-         */
-        $sha256 = $this->hashEngine->sha256(
-            $absolutePath
+        // Always compute the full SHA-256, including for large files.
+        $sha256 = self::measure($performance, 'sha256_ms', fn () =>
+            $this->hashEngine->sha256($absolutePath)
         );
 
         return [

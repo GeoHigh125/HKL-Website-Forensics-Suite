@@ -122,413 +122,42 @@ if (
         <?= e($config['name'] ?? 'HKL Website Forensics Suite') ?>
     </title>
 
-    <style>
-        :root {
-            --hkl-blue-900: #243b53;
-            --hkl-blue-700: #34618c;
-            --hkl-blue-100: #dbeafe;
-            --hkl-green-700: #287a4b;
-            --hkl-green-100: #dcfce7;
-            --hkl-orange-700: #a65300;
-            --hkl-orange-100: #ffedd5;
-            --hkl-red-700: #b42318;
-            --hkl-red-100: #fee2e2;
-            --hkl-gray-050: #f5f7fb;
-            --hkl-gray-100: #eef2f7;
-            --hkl-gray-300: #d5dde8;
-            --hkl-gray-600: #566273;
-            --hkl-gray-900: #172033;
-            --hkl-white: #ffffff;
-        }
-
-        * {
-            box-sizing: border-box;
-        }
-
-        body {
-            margin: 0;
-            background: var(--hkl-gray-050);
-            color: var(--hkl-gray-900);
-            font-family: Arial, Helvetica, sans-serif;
-            line-height: 1.5;
-        }
-
-        header {
-            padding: 24px;
-            background: var(--hkl-blue-900);
-            color: var(--hkl-white);
-        }
-
-        header h1 {
-            margin: 0 0 4px;
-        }
-
-        header p {
-            margin: 0;
-            opacity: 0.9;
-        }
-
-        main {
-            max-width: 1180px;
-            margin: 28px auto;
-            padding: 0 20px 40px;
-        }
-
-        .card {
-            margin-bottom: 18px;
-            padding: 20px;
-            background: var(--hkl-white);
-            border: 1px solid var(--hkl-gray-300);
-            border-radius: 12px;
-            box-shadow: 0 2px 8px rgb(23 32 51 / 5%);
-        }
-
-        .card h2,
-        .card h3 {
-            margin-top: 0;
-        }
-
-        .scan-form label {
-            display: block;
-            margin-bottom: 7px;
-            font-weight: 700;
-        }
-
-        .scan-form input {
-            width: 100%;
-            padding: 11px 12px;
-            border: 1px solid #aeb8c5;
-            border-radius: 7px;
-            font: inherit;
-        }
-
-        .scan-form button {
-            margin-top: 14px;
-            padding: 10px 18px;
-            border: 0;
-            border-radius: 7px;
-            background: var(--hkl-blue-700);
-            color: var(--hkl-white);
-            font: inherit;
-            font-weight: 700;
-            cursor: pointer;
-        }
-
-        .scan-form button:hover {
-            filter: brightness(0.92);
-        }
-
-        .summary-grid {
-            display: grid;
-            grid-template-columns:
-                repeat(auto-fit, minmax(190px, 1fr));
-            gap: 14px;
-            margin-top: 16px;
-        }
-
-        .summary-card {
-            padding: 17px;
-            border-radius: 10px;
-            background: var(--hkl-gray-100);
-            border: 1px solid var(--hkl-gray-300);
-        }
-
-            #scan-dashboard {
-
-                margin-top: 24px;
-
-            }
-
-            #scan-dashboard.scan-completed {
-
-                border-left: 6px solid #2e7d32;
-
-            }
-
-           #scan-dashboard.scan-error {
-
-               border-left: 6px solid #b42318;
-
-            }
-
-            #scan-progress-bar {
-
-                 width: 0%;
-
-                transition: width 0.25s linear;
-
-            }   
-
-        .summary-card strong {
-            display: block;
-            margin-bottom: 6px;
-            color: var(--hkl-gray-600);
-            font-size: 0.87rem;
-            text-transform: uppercase;
-            letter-spacing: 0.04em;
-        }
-
-        .summary-card .value {
-            font-size: 1.45rem;
-            font-weight: 700;
-            overflow-wrap: anywhere;
-        }
-
-        .summary-card.success {
-            background: var(--hkl-green-100);
-            border-color: #86cda5;
-        }
-
-        .summary-card.warning {
-            background: var(--hkl-orange-100);
-            border-color: #efbd84;
-        }
-
-        .summary-card.danger {
-            background: var(--hkl-red-100);
-            border-color: #ef9991;
-        }
-
-        .severity-critical {
-
-            background: #ffdddd;
-
-        }
-
-        .severity-high {
-
-            background: #ffe9c9;
-
-        }
-
-        .severity-medium {
-
-            background: #fff7d1;
-
-        }
-
-        .severity-low {
-
-            background: #eef8ee;
-
-}
-
-
-        .category-grid {
-            display: grid;
-            grid-template-columns:
-                repeat(auto-fit, minmax(160px, 1fr));
-            gap: 12px;
-        }
-
-        .category {
-            padding: 14px;
-            border: 1px solid var(--hkl-gray-300);
-            border-radius: 9px;
-            background: var(--hkl-gray-050);
-        }
-
-        .category-name {
-            color: var(--hkl-gray-600);
-            text-transform: capitalize;
-        }
-
-        .category-count {
-            margin-top: 4px;
-            font-size: 1.5rem;
-            font-weight: 700;
-        }
-
-        table {
-            width: 100%;
-            border-collapse: collapse;
-        }
-
-        th,
-        td {
-            padding: 10px;
-            border-bottom: 1px solid var(--hkl-gray-300);
-            text-align: left;
-            vertical-align: top;
-        }
-
-        th {
-            background: var(--hkl-gray-100);
-        }
-
-        code {
-            padding: 2px 5px;
-            background: var(--hkl-gray-100);
-            border-radius: 4px;
-            overflow-wrap: anywhere;
-        }
-
-        .message {
-            padding: 14px;
-            border-radius: 8px;
-        }
-
-        .message.error {
-            background: var(--hkl-red-100);
-            color: var(--hkl-red-700);
-        }
-
-        .message.warning {
-            background: var(--hkl-orange-100);
-            color: var(--hkl-orange-700);
-        }
-
-        .status-badge {
-            display: inline-block;
-            padding: 4px 10px;
-            border-radius: 999px;
-            background: var(--hkl-green-100);
-            color: var(--hkl-green-700);
-            font-size: 0.88rem;
-            font-weight: 700;
-        }
-
-        .muted {
-            color: var(--hkl-gray-600);
-        }
-
-        .progress-track {
-            position: relative;
-            width: 100%;
-            height: 28px;
-            overflow: hidden;
-            background: #d9dee6;
-            border-radius: 7px;
-        }
-
-        .progress-bar {
-            width: 0;
-            height: 100%;
-            background: #2e7d32;
-            transition: width 0.25s linear;
-        }
-
-        #scan-progress-label {
-            position: absolute;
-            inset: 0;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            color: #172033;
-            font-weight: 700;
-            pointer-events: none;
-        }
-
-        .scan-completed #scan-progress-label {
-            color: #ffffff;
-
-        .dashboard-divider {
-            margin: 40px 0;
-            border: 0;
-            border-top: 1px solid #d8d8d8;
-        }
-
-    }
-
-    </style>
+    <link rel="stylesheet" href="/assets/css/dashboard.css?v=0003d-6b">
 </head>
 
 <body>
-<header>
-    <h1><?= e($config['name'] ?? '') ?></h1>
-
-    <p>
-        Versie <?= e($config['version'] ?? '') ?>
-        — alleen-lezen forensische analyse
-    </p>
-</header>
-
+<?php
+$dashboardPlatform = 'MediaWiki';
+require dirname(__DIR__) . '/resources/views/dashboard_header.php';
+?>
 <main>
     <section class="card">
         <h2>MediaWiki-scan</h2>
+        <p>Scan een stabiele, lokale kopie van je MediaWiki-installatie. Gebruik geen actieve website als scanbron.</p>
+        <form id="scan-form" method="post" class="scan-form">
+            <label for="scan_path">Scanpad</label>
+            <input id="scan_path" name="scan_path" type="text" value="<?= e($scanPath) ?>" required autocomplete="off">
+            <div class="form-actions"><button type="submit" id="mw-start-button">Start scan</button></div>
+        </form>
+        <p id="mw-operation-status" role="status" aria-live="polite">Gereed.</p>
+        <p id="mw-operation-error" class="error" role="alert" hidden></p>
+    </section>
 
-        <p class="muted">
-            Selecteer de hoofdmap van een lokale kopie van de
-            MediaWiki-installatie.
-        </p>
-
-        <form
-            id="scan-form"
-            method="post"
-            class="scan-form"
-        >
-            <label for="scan_path">
-                Scanpad
-            </label>
-
-            <input
-                id="scan_path"
-                name="scan_path"
-                type="text"
-                value="<?= e($scanPath) ?>"
-                required
-            >
-
-            <button type="submit">
-                Start scan
-            </button>
-
-            </form>
-
-        <div id="scan-dashboard" class="card">
-
-            <h2>Voortgang</h2>
-
-            <p>
-                Status:
-                <strong id="scan-status">Gereed</strong>
-            </p>
-
-            <p>
-                Fase:
-                <strong id="scan-phase">-</strong>
-            </p>
-
-            <p>
-                Bestanden:
-                <strong id="scan-files">0 / 0</strong>
-            </p>
-
-            <p>
-                Huidig bestand:
-                <strong id="scan-current">-</strong>
-            </p>
-
-            <p>
-                Voortgang:
-                <strong id="scan-percent">0 %</strong>
-            </p>
-
-            <p>
-                Verstreken tijd:
-                <strong id="scan-elapsed">00:00</strong>
-            </p>
-
-            <p>
-                Resterende tijd:
-                <strong id="scan-remaining">-</strong>
-            </p>
-
-            <div class="progress-track">
-
-                <div
-                    id="scan-progress-bar"
-                    class="progress-bar"
-                ></div>
-
-                <div id="scan-progress-label">
-                    0 %
-                </div>
-
-            </div>
-
-        </div>
-
+    <section id="scan-dashboard" class="card" hidden>
+        <h2>Inventarisatie</h2>
+        <p>Scan-ID: <code id="mw-scan-id">—</code></p>
+        <dl class="facts">
+            <div><dt>Platform</dt><dd>MediaWiki</dd></div>
+            <div><dt>Versie</dt><dd id="mw-version">Niet gerapporteerd</dd></div>
+            <div><dt>Bestanden</dt><dd id="mw-inventory-total">—</dd></div>
+            <div><dt>Mislukte inventarisrecords</dt><dd id="mw-inventory-failed">—</dd></div>
+        </dl>
+        <p class="status-line"><span id="scan-status">Gereed</span> · <span id="scan-phase">—</span></p>
+        <div class="progress-line"><span>Bestanden: <strong id="scan-files">0 / 0</strong></span><strong id="scan-percent">0%</strong></div>
+        <progress id="scan-progress-bar" aria-label="Voortgang inventarisatie" max="100" value="0"></progress>
+        <p>Huidig bestand: <code id="scan-current">—</code></p>
+        <p>Verstreken tijd: <strong id="scan-elapsed">00:00</strong> · Schatting resterend: <strong id="scan-remaining">—</strong></p>
+        <p class="muted">De bestandsinventarisatie berekent SHA-256 per succesvol verwerkt bestand.</p>
     </section>
 
     <?php if ($scanError !== null): ?>
@@ -731,224 +360,88 @@ if (
         </section>
     <?php endif; ?>
 
-    <hr class="dashboard-divider">
-
-    <section
-        id="risk-dashboard"
-        class="card"
-    >
+    <section id="risk-dashboard" class="card" hidden>
         <h2>Risicoanalyse</h2>
-
-        <p>
-            Status:
-            <strong id="risk-status">
-                Niet gestart
-            </strong>
-        </p>
-
-        <p>
-            Fase:
-            <strong id="risk-phase">
-                -
-            </strong>
-        </p>
-
-        <p>
-            Bestanden:
-            <strong id="risk-files">
-                0 / 0
-            </strong>
-        </p>
-
-        <p>
-            Huidig bestand:
-            <strong id="risk-current">
-                -
-            </strong>
-        </p>
-
-        <p>
-            Voortgang:
-            <strong id="risk-percent">
-                0 %
-            </strong>
-        </p>
-
-        <div class="progress-track">
-            <div
-                id="risk-progress-bar"
-                class="progress-bar"
-            ></div>
-
-            <div id="risk-progress-label">
-                0 %
-            </div>
-        </div>
-
+        <p class="status-line"><span id="risk-status">Niet gestart</span> · <span id="risk-phase">—</span></p>
+        <div class="progress-line"><span>Bestanden: <strong id="risk-files">0 / 0</strong></span><strong id="risk-percent">0%</strong></div>
+        <progress id="risk-progress-bar" aria-label="Voortgang risicoanalyse" max="100" value="0"></progress>
+        <p>Huidig bestand: <code id="risk-current">—</code></p>
+        <p>Checkpointduur: <strong id="mw-risk-elapsed">Niet gemeten</strong></p>
         <h3>Risicotelling</h3>
-
-        <table>
-            <tbody>
-            <tr>
-                <td>Kritiek</td>
-                <td id="risk-critical">0</td>
-            </tr>
-
-            <tr>
-                <td>Hoog</td>
-                <td id="risk-high">0</td>
-            </tr>
-
-            <tr>
-                <td>Middel</td>
-                <td id="risk-medium">0</td>
-            </tr>
-
-            <tr>
-                <td>Laag</td>
-                <td id="risk-low">0</td>
-            </tr>
-
-            <tr>
-                <th>Totaal</th>
-                <th id="risk-total">0</th>
-            </tr>
-            </tbody>
-        </table>
-    </section>
-
-    <section class="card">
-        <h2>Gevonden risico’s</h2>
-
-        <div id="risk-findings">
-            <p>Nog geen risicoanalyse uitgevoerd.</p>
+        <div class="risk-grid">
+            <div class="severity-critical">Kritiek<strong id="risk-critical">0</strong></div>
+            <div class="severity-high">Hoog<strong id="risk-high">0</strong></div>
+            <div class="severity-medium">Middel<strong id="risk-medium">0</strong></div>
+            <div class="severity-low">Laag<strong id="risk-low">0</strong></div>
+            <div>Totaal<strong id="risk-total">0</strong></div>
         </div>
+        <h3>Analysedekking</h3>
+        <p id="mw-coverage-status" class="notice">Analyse nog niet afgerond.</p>
+        <dl class="facts">
+            <div><dt>Verwerkte risicorecords</dt><dd id="mw-risk-processed">—</dd></div>
+            <div><dt>Mislukte risicorecords</dt><dd id="mw-risk-failed">—</dd></div>
+            <div><dt>Expliciet onvolledige bevindingen</dt><dd id="mw-incomplete-findings">Niet gerapporteerd</dd></div>
+        </dl>
+        <p class="muted">Statische bestandsanalyse. MediaWiki rapporteert nog geen afzonderlijke volledige dekkingsteller voor PHP-kandidaten, probes en alle overgeslagen onderdelen. Indicatoren zijn geen bewijs van malware; 100% voortgang is geen schoonverklaring.</p>
     </section>
 
-</main>  
-    <script src="/assets/js/scan-engine.js"></script>
+    <?php
+    $dashboardReportServerSide = false;
+    require dirname(__DIR__) . '/resources/views/dashboard_findings.php';
+    ?>
+</main>
+<script src="/assets/js/dashboard-ui.js?v=0003d-6b"></script>
+<script src="/assets/js/scan-engine.js"></script>
+<script src="/assets/js/risk-engine.js?v=0003d-6b"></script>
+<script src="/assets/js/scan-dashboard.js?v=0003d-6b"></script>
+<script>
+    const dashboard = new HKLScanDashboard('scan-dashboard');
 
-    <script src="/assets/js/risk-engine.js"></script>
+    const riskScanner = new HKLRiskEngine({
+        apiUrl: '/api.php',
+        batchSize: 250,
+        onStarted(progress) { dashboard.updateRisk(progress); },
+        onProgress(progress) { dashboard.updateRisk(progress); },
+        onCompleted(progress, findings) {
+            dashboard.completedRisk(progress, findings);
+            dashboard.setBusy(false);
+        },
+        onError(message) {
+            dashboard.riskError(message);
+            dashboard.setBusy(false);
+        }
+    });
 
-    <script src="/assets/js/scan-dashboard.js"></script>
+    const scanner = new HKLScanEngine({
+        apiUrl: '/api.php',
+        batchSize: 100,
+        onStarted(data) { dashboard.update(data.progress); },
+        onProgress(progress) { dashboard.update(progress); },
+        onCompleted(progress) {
+            dashboard.completed(progress);
+            // Existing two-phase workflow; report errors are visible rather than
+            // leaving an unhandled rejected promise or an apparent empty result.
+            riskScanner.start(scanner.scanId).catch(error => {
+                riskScanner.running = false;
+                dashboard.riskError(error.message);
+                dashboard.setBusy(false);
+            });
+        },
+        onError(error) {
+            dashboard.error(error.message);
+            dashboard.setBusy(false);
+        }
+    });
 
-    <script>
-
-    const dashboard =
-        new HKLScanDashboard(
-            'scan-dashboard'
-        );
-
-    const riskScanner =
-        new HKLRiskEngine({
-
-            apiUrl: '/api.php',
-
-            batchSize: 250,
-
-            onStarted(progress) {
-
-                dashboard.updateRisk(
-                    progress
-                );
-
-            },
-
-            onProgress(progress) {
-
-                dashboard.updateRisk(
-                    progress
-                );
-
-            },
-
-            onCompleted(
-                progress,
-                findings
-            ) {
-
-                dashboard.completedRisk(
-                    progress,
-                    findings
-                );
-
-            },
-
-            onError(message) {
-
-                dashboard.riskError(
-                    message
-                );
-
-            }
-
+    document.getElementById('scan-form').addEventListener('submit', event => {
+        event.preventDefault();
+        if (dashboard.busy) return;
+        dashboard.beginScan();
+        scanner.start(document.getElementById('scan_path').value).catch(error => {
+            dashboard.error(error.message);
+            dashboard.setBusy(false);
         });
-
-    const scanner =
-        new HKLScanEngine({
-
-            apiUrl: '/api.php',
-
-            batchSize: 100,
-
-            onStarted(data) {
-
-                dashboard.update(
-                    data.progress
-                );
-
-            },
-
-            onProgress(progress) {
-
-                dashboard.update(
-                    progress
-                );
-
-            },
-
-            onCompleted(progress) {
-
-                dashboard.completed(
-                    progress
-                );
-
-                riskScanner.start(
-                    scanner.scanId
-                );
-
-            },    
-
-            onError(error) {
-
-                dashboard.error(
-                    error.message
-                );
-
-            }
-
-        });
-
-    document
-        .getElementById('scan-form')
-        .addEventListener(
-            'submit',
-            function(event){
-
-                event.preventDefault();
-
-                scanner.start(
-
-                    document.getElementById(
-                        'scan_path'
-                    ).value
-
-                );
-
-            }
-        );
-
-    </script>
-
-    </body>
+    });
+</script>
+</body>
 </html>

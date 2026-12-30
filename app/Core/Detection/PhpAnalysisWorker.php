@@ -8,10 +8,11 @@ declare(strict_types=1);
  */
 
 use HKL\Forensics\Core\Detection\PhpAnalysisLimits;
+use HKL\Forensics\Core\Detection\PhpAnalysisContext;
 use HKL\Forensics\Core\Detection\PhpPatternAnalyzer;
 use HKL\Forensics\Core\Detection\PhpSourceTokenizer;
 
-if (PHP_SAPI !== 'cli' || !isset($argv) || count($argv) !== 3) {
+if (PHP_SAPI !== 'cli' || !isset($argv) || !in_array(count($argv), [3, 4], true)) {
     exit(2);
 }
 
@@ -28,13 +29,17 @@ try {
         }
     }
 
+    $analysisContext = isset($argv[3])
+        ? PhpAnalysisContext::fromWorkerArgument($argv[3])
+        : null;
+
     $source = PhpAnalysisLimits::readSource($argv[1], PhpAnalysisLimits::MAX_SOURCE_BYTES);
     $analyzer = new PhpPatternAnalyzer(null, new PhpSourceTokenizer(true));
 
     $result = [
         'status' => 'complete',
         'source_bytes' => strlen($source),
-        'analysis' => $analyzer->analyse($argv[2], $source),
+        'analysis' => $analyzer->analyse($argv[2], $source, $analysisContext),
     ];
 
     echo json_encode($result, JSON_THROW_ON_ERROR | JSON_INVALID_UTF8_SUBSTITUTE);
